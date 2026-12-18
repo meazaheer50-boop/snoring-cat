@@ -294,7 +294,7 @@ fun Modifier.glassSurface(
             // Built once per size, not on every frame.
             val big = maxOf(size.width, size.height)
             val lens = Brush.radialGradient(
-                listOf(hl.copy(alpha = hl.alpha * if (dark) 0.55f else 0.42f), Color.Transparent),
+                listOf(hl.copy(alpha = hl.alpha * if (dark) 0.55f else 0.26f), Color.Transparent),
                 center = Offset(size.width * 0.16f, -size.height * 0.15f),
                 radius = big * 0.85f + 1f,
             )
@@ -1355,7 +1355,7 @@ fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, size: androidx.compos
         Icon(
             if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             contentDescription = if (favorite) "Favourite" else "Not a favourite",
-            tint = if (favorite) c.goldInk else c.inkMuted,
+            tint = if (favorite) c.goldInk else c.ink,
             modifier = Modifier
                 .size(size * 0.5f)
                 .graphicsLayer { scaleX = scale; scaleY = scale },
@@ -1409,7 +1409,7 @@ fun ReminderButton(onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 44.d
             .bounceClick(pressedScale = 0.88f, role = Role.Button, onClickLabel = "Set a reminder", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(AppIcons.Clock, contentDescription = "Set a reminder", tint = c.inkMuted, modifier = Modifier.size(size * 0.5f))
+        Icon(AppIcons.Clock, contentDescription = "Set a reminder", tint = c.ink, modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -1437,8 +1437,8 @@ fun RepeatButton(modifier: Modifier = Modifier, alwaysLabel: Boolean = false) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(AppIcons.Repeat, contentDescription = "Repeat", tint = if (on) c.brand else c.inkMuted, modifier = Modifier.size(18.dp))
-            if (on || alwaysLabel) Text(label, style = DuaType.caption.copy(fontWeight = FontWeight.Bold), color = if (on) c.brand else c.inkMuted, maxLines = 1)
+            Icon(AppIcons.Repeat, contentDescription = "Repeat", tint = if (on) c.brand else c.ink, modifier = Modifier.size(18.dp))
+            if (on || alwaysLabel) Text(label, style = DuaType.caption.copy(fontWeight = FontWeight.Bold), color = if (on) c.brand else c.ink, maxLines = 1)
         }
         androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.background(c.surface200)) {
             listOf(1, 2, 3, 5, 7, 10, 33, 0).forEach { n ->

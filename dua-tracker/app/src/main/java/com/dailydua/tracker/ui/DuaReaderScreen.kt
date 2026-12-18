@@ -149,14 +149,14 @@ fun DuaReaderScreen(
                         .padding(horizontal = 12.dp),
                 ) {
                     Text(dua.title, style = DuaType.title, color = c.ink)
-                    Text(if (dua.audioAsset == null) "${dua.lines.size} steps" else "${dua.lines.size} lines \u00b7 tap a line to play from there", style = DuaType.caption, color = c.inkMuted, maxLines = 1)
+                    Text(if (dua.audioAsset == null) "${dua.lines.size} steps" else "${dua.lines.size} lines \u00b7 tap one to play", style = DuaType.caption, color = c.inkMuted, maxLines = 1)
                 }
                 Row(
                     Modifier
                         .heightIn(min = 40.dp)
                         .glassSurface(
                             shape = CircleShape,
-                            variant = if (done) GlassVariant.SOFT_EMERALD else GlassVariant.FROST,
+                            variant = if (done) GlassVariant.SOFT_EMERALD else GlassVariant.EMERALD,
                         )
                         .bounceClick(pressedScale = 0.94f, role = Role.Button, onClick = onToggleDone)
                         .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -192,7 +192,7 @@ fun DuaReaderScreen(
                         Text(
                             label,
                             style = DuaType.caption.copy(fontWeight = FontWeight.Bold),
-                            color = c.brand,
+                            color = if (done) c.brand else c.onBrand,
                         )
                     }
                 }
