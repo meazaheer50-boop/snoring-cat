@@ -55,22 +55,22 @@ fun SalamIntro(show: Boolean, onDone: () -> Unit) {
     val veil = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
         if (!reduceMotion) {
-            delay(250)
+            delay(400)
             // Like a hand writing: the first word, a short lift of the pen, then the second word,
             // each stroke slowing a little as it ends.
             write.animateTo(1f, keyframes {
-                durationMillis = 1650
+                durationMillis = 3300
                 0f at 0
-                0.27f at 380 using LinearOutSlowInEasing
-                0.53f at 760 using LinearOutSlowInEasing
-                0.55f at 960
-                0.8f at 1330 using LinearOutSlowInEasing
-                1f at 1650 using LinearOutSlowInEasing
+                0.27f at 800 using LinearOutSlowInEasing
+                0.53f at 1550 using LinearOutSlowInEasing
+                0.55f at 1950
+                0.8f at 2650 using LinearOutSlowInEasing
+                1f at 3300 using LinearOutSlowInEasing
             })
         }
-        meaning.animateTo(1f, tween(450, easing = FastOutSlowInEasing))
-        delay(if (reduceMotion) 600 else 750)
-        veil.animateTo(0f, tween(550, easing = FastOutSlowInEasing))
+        meaning.animateTo(1f, tween(800, easing = FastOutSlowInEasing))
+        delay(if (reduceMotion) 900 else 1400)
+        veil.animateTo(0f, tween(900, easing = FastOutSlowInEasing))
         onDone()
     }
     val deep = lerp(c.brand, Color.Black, 0.72f)
@@ -100,7 +100,7 @@ fun SalamIntro(show: Boolean, onDone: () -> Unit) {
                         clipRect(left = edge) { this@drawWithContent.drawContent() }
                         if (write.value in 0.01f..0.99f) {
                             // the pen tip moves up and down along the letters as it writes
-                            val tip = Offset(edge, size.height * (0.55f + 0.14f * sin(write.value * 46f)))
+                            val tip = Offset(edge, size.height * (0.55f + 0.14f * sin(write.value * 60f)))
                             drawCircle(
                                 Brush.radialGradient(listOf(c.gold.copy(alpha = 0.9f), Color.Transparent), center = tip, radius = 34.dp.toPx()),
                                 radius = 34.dp.toPx(), center = tip,
