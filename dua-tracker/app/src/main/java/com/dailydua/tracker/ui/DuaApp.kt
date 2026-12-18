@@ -383,27 +383,27 @@ private fun BottomBar(selected: Int, visible: Boolean, onSelect: (Int) -> Unit) 
             },
         contentAlignment = Alignment.Center,
     ) {
-        // Where each tab sits inside the bar, so the liquid droplet can flow between them.
-        val tabEdges = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
-        var barOrigin by remember { mutableStateOf(Offset.Zero) }
-        var tabTop by remember { mutableFloatStateOf(0f) }
-        var tabHeight by remember { mutableFloatStateOf(0f) }
-        val dropLeft = remember { Animatable(-1f) }
-        val dropRight = remember { Animatable(-1f) }
+        // Tab widths are worked out from the same weights the tabs use, so the droplet needs no
+        // measuring. It moves by tab index: the leading edge runs ahead and the trailing edge follows,
+        // so it stretches while it travels and settles back into a capsule.
+        val weights = items.indices.map { i ->
+            animateFloatAsState(
+                targetValue = if (i == selected) 2.3f else 1f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+                label = "tabWeight$i",
+            )
+        }
+        val dropLeft = remember { Animatable(selected.toFloat()) }
+        val dropRight = remember { Animatable(selected.toFloat()) }
         val reduceMotion = rememberReduceMotion()
-        val target = tabEdges[selected]
-        LaunchedEffect(target) {
-            val (tl, tr) = target ?: return@LaunchedEffect
-            if (dropLeft.value < 0f || reduceMotion) {
-                dropLeft.snapTo(tl); dropRight.snapTo(tr); return@LaunchedEffect
-            }
-            // The leading edge runs ahead and the trailing edge follows, so the droplet stretches
-            // while it travels and settles back into a capsule.
-            val movingRight = tl > dropLeft.value
-            val fast = spring<Float>(dampingRatio = 0.72f, stiffness = 620f)
-            val slow = spring<Float>(dampingRatio = 0.68f, stiffness = 230f)
-            launch { dropLeft.animateTo(tl, if (movingRight) slow else fast) }
-            launch { dropRight.animateTo(tr, if (movingRight) fast else slow) }
+        LaunchedEffect(selected) {
+            val to = selected.toFloat()
+            if (reduceMotion) { dropLeft.snapTo(to); dropRight.snapTo(to); return@LaunchedEffect }
+            val movingRight = to > dropLeft.value
+            val fast = spring<Float>(dampingRatio = 0.74f, stiffness = 520f)
+            val slow = spring<Float>(dampingRatio = 0.7f, stiffness = 200f)
+            launch { dropLeft.animateTo(to, if (movingRight) slow else fast) }
+            launch { dropRight.animateTo(to, if (movingRight) fast else slow) }
         }
         Box(
             Modifier
@@ -413,15 +413,34 @@ private fun BottomBar(selected: Int, visible: Boolean, onSelect: (Int) -> Unit) 
                     variant = GlassVariant.ELEVATED,
                     borderWidth = 1.dp,
                 )
-                .onGloballyPositioned { barOrigin = it.positionInRoot() }
                 .drawBehind {
-                    val l = dropLeft.value
-                    val r = dropRight.value
-                    val t = target ?: return@drawBehind
-                    if (l < 0f || tabHeight <= 0f) return@drawBehind
-                    val w = (r - l).coerceAtLeast(1f)
-                    val restW = (t.second - t.first).coerceAtLeast(1f)
+                    val pad = 8.dp.toPx()
+                    val gap = 8.dp.toPx()
+                    val n = items.size
+                    val ws = weights.map { it.value }
+                    val usable = size.width - 2 * pad - gap * (n - 1)
+                    val total = ws.sum()
+                    val lefts = FloatArray(n)
+                    val rights = FloatArray(n)
+                    var x = pad
+                    for (i in 0 until n) {
+                        lefts[i] = x
+                        rights[i] = x + usable * ws[i] / total
+                        x = rights[i] + gap
+                    }
+                    fun edgeAt(arr: FloatArray, f: Float): Float {
+                        val i0 = f.toInt().coerceIn(0, n - 1)
+                        val i1 = (i0 + 1).coerceAtMost(n - 1)
+                        val t = (f - i0).coerceIn(0f, 1f)
+                        return arr[i0] + (arr[i1] - arr[i0]) * t
+                    }
+                    val l = edgeAt(lefts, dropLeft.value)
+                    val r = edgeAt(rights, dropRight.value).coerceAtLeast(l + 1f)
+                    val w = r - l
+                    val restW = rights[selected] - lefts[selected]
                     val stretch = (w / restW - 1f).coerceIn(0f, 1f)
+                    val tabTop = 6.dp.toPx()
+                    val tabHeight = size.height - 12.dp.toPx()
                     val h = tabHeight * (1f - 0.12f * stretch)
                     val top = tabTop + (tabHeight - h) / 2f
                     val radius = androidx.compose.ui.geometry.CornerRadius(h / 2f)
@@ -473,31 +492,15 @@ private fun BottomBar(selected: Int, visible: Boolean, onSelect: (Int) -> Unit) 
                     animationSpec = tween(durationMillis = 240),
                     label = "tabContentTint",
                 )
-                val tabWeight by animateFloatAsState(
-                    targetValue = if (on) 2.3f else 1f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-                    label = "tabWeight",
-                )
                 Row(
                     Modifier
-                        .weight(tabWeight)
+                        .weight(weights[i].value)
                         .defaultMinSize(minHeight = 48.dp)
                         .graphicsLayer {
                             scaleX = tabScale
                             scaleY = tabScale
                         }
                         .clip(CircleShape)
-                        .onGloballyPositioned {
-                            val p = it.positionInRoot()
-                            // Write only real changes, or every layout pass would trigger another one.
-                            val edges = (p.x - barOrigin.x) to (p.x - barOrigin.x + it.size.width)
-                            if (tabEdges[i] != edges) tabEdges[i] = edges
-                            if (on) {
-                                val top = p.y - barOrigin.y
-                                if (tabTop != top) tabTop = top
-                                if (tabHeight != it.size.height.toFloat()) tabHeight = it.size.height.toFloat()
-                            }
-                        }
                         .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) })
                         .semantics { contentDescription = item.label }
                         .padding(horizontal = 8.dp, vertical = 10.dp),
