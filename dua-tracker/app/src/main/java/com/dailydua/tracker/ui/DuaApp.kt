@@ -1,5 +1,12 @@
 package com.dailydua.tracker.ui
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.animation.core.Animatable
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import kotlinx.coroutines.launch
@@ -376,7 +383,29 @@ private fun BottomBar(selected: Int, visible: Boolean, onSelect: (Int) -> Unit) 
             },
         contentAlignment = Alignment.Center,
     ) {
-        Row(
+        // Where each tab sits inside the bar, so the liquid droplet can flow between them.
+        val tabEdges = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
+        var barOrigin by remember { mutableStateOf(Offset.Zero) }
+        var tabTop by remember { mutableFloatStateOf(0f) }
+        var tabHeight by remember { mutableFloatStateOf(0f) }
+        val dropLeft = remember { Animatable(-1f) }
+        val dropRight = remember { Animatable(-1f) }
+        val reduceMotion = rememberReduceMotion()
+        val target = tabEdges[selected]
+        LaunchedEffect(target) {
+            val (tl, tr) = target ?: return@LaunchedEffect
+            if (dropLeft.value < 0f || reduceMotion) {
+                dropLeft.snapTo(tl); dropRight.snapTo(tr); return@LaunchedEffect
+            }
+            // The leading edge runs ahead and the trailing edge follows, so the droplet stretches
+            // while it travels and settles back into a capsule.
+            val movingRight = tl > dropLeft.value
+            val fast = spring<Float>(dampingRatio = 0.72f, stiffness = 620f)
+            val slow = spring<Float>(dampingRatio = 0.68f, stiffness = 230f)
+            launch { dropLeft.animateTo(tl, if (movingRight) slow else fast) }
+            launch { dropRight.animateTo(tr, if (movingRight) fast else slow) }
+        }
+        Box(
             Modifier
                 .fillMaxWidth()
                 .glassSurface(
@@ -384,16 +413,45 @@ private fun BottomBar(selected: Int, visible: Boolean, onSelect: (Int) -> Unit) 
                     variant = GlassVariant.ELEVATED,
                     borderWidth = 1.dp,
                 )
+                .onGloballyPositioned { barOrigin = it.positionInRoot() }
+                .drawBehind {
+                    val l = dropLeft.value
+                    val r = dropRight.value
+                    val t = target ?: return@drawBehind
+                    if (l < 0f || tabHeight <= 0f) return@drawBehind
+                    val w = (r - l).coerceAtLeast(1f)
+                    val restW = (t.second - t.first).coerceAtLeast(1f)
+                    val stretch = (w / restW - 1f).coerceIn(0f, 1f)
+                    val h = tabHeight * (1f - 0.12f * stretch)
+                    val top = tabTop + (tabHeight - h) / 2f
+                    val radius = androidx.compose.ui.geometry.CornerRadius(h / 2f)
+                    val at = Offset(l, top)
+                    val sz = androidx.compose.ui.geometry.Size(w, h)
+                    drawRoundRect(
+                        Brush.verticalGradient(listOf(c.brand, androidx.compose.ui.graphics.lerp(c.brand, Color.Black, 0.18f)), startY = top, endY = top + h),
+                        at, sz, radius,
+                    )
+                    drawRoundRect(
+                        Brush.verticalGradient(0f to Color.White.copy(alpha = 0.34f), 0.55f to Color.Transparent, startY = top, endY = top + h),
+                        at, sz, radius,
+                    )
+                    drawRoundRect(
+                        Brush.linearGradient(
+                            listOf(Color.White.copy(alpha = 0.75f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.32f)),
+                            start = at, end = Offset(l + w, top + h),
+                        ),
+                        at, sz, radius, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()),
+                    )
+                },
+        ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items.forEachIndexed { i, item ->
                 val on = i == selected
-                val pillAlpha by animateFloatAsState(
-                    targetValue = if (on) 1f else 0f,
-                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-                    label = "tabPillAlpha",
-                )
                 val tabScale by animateFloatAsState(
                     targetValue = if (on) 1f else 0.95f,
                     animationSpec = spring(
@@ -429,16 +487,12 @@ private fun BottomBar(selected: Int, visible: Boolean, onSelect: (Int) -> Unit) 
                             scaleY = tabScale
                         }
                         .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    c.brand.copy(alpha = pillAlpha),
-                                    c.brand.copy(alpha = 0.82f * pillAlpha),
-                                ),
-                            ),
-                            CircleShape,
-                        )
-                        .border(1.dp, c.glassBrandBorder.copy(alpha = pillAlpha), CircleShape)
+                        .onGloballyPositioned {
+                            val p = it.positionInRoot()
+                            tabEdges[i] = (p.x - barOrigin.x) to (p.x - barOrigin.x + it.size.width)
+                            tabTop = p.y - barOrigin.y
+                            tabHeight = it.size.height.toFloat()
+                        }
                         .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) })
                         .semantics { contentDescription = item.label }
                         .padding(horizontal = 8.dp, vertical = 10.dp),
@@ -468,6 +522,7 @@ private fun BottomBar(selected: Int, visible: Boolean, onSelect: (Int) -> Unit) 
                     }
                 }
             }
+        }
         }
     }
 }

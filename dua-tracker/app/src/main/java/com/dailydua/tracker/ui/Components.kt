@@ -1,5 +1,8 @@
 package com.dailydua.tracker.ui
 
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 import android.provider.Settings as AndroidSettings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.draw.drawBehind
@@ -241,22 +244,51 @@ fun Modifier.glassSurface(
             ),
             shape = shape,
         )
-        .drawBehind {
-            // Light catching the top edge of the glass.
+        .drawWithContent {
+            // Liquid glass: light pools in the upper-left like a lens, a faint caustic gathers at the
+            // lower-right, and the bottom edge darkens slightly to show the glass has thickness.
+            val big = maxOf(size.width, size.height)
+            val hl = c.glassHighlight
             drawRect(
-                brush = Brush.verticalGradient(
-                    0f to c.glassHighlight.copy(alpha = c.glassHighlight.alpha * if (c.isDark) 0.5f else 0.35f),
-                    0.45f to Color.Transparent,
+                Brush.radialGradient(
+                    listOf(hl.copy(alpha = hl.alpha * if (c.isDark) 0.55f else 0.42f), Color.Transparent),
+                    center = Offset(size.width * 0.16f, -size.height * 0.15f),
+                    radius = big * 0.85f,
                 ),
             )
+            drawRect(
+                Brush.radialGradient(
+                    listOf(hl.copy(alpha = hl.alpha * if (c.isDark) 0.22f else 0.18f), Color.Transparent),
+                    center = Offset(size.width * 0.94f, size.height * 1.05f),
+                    radius = minOf(size.width, size.height) * 1.1f + 1f,
+                ),
+            )
+            drawRect(
+                Brush.verticalGradient(
+                    0.72f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = if (c.isDark) 0.16f else 0.05f),
+                ),
+            )
+            drawContent()
         }
         .border(
             width = animatedBorderWidth,
-            brush = Brush.linearGradient(
-                colors = listOf(borderTop, borderBottom),
-                start = Offset(0f, 0f),
-                end = Offset(800f, 800f),
-            ),
+            // Specular rim: bright on the top-left and bottom-right edges, nearly gone between them,
+            // sized to each surface so a wide bar and a small chip catch light the same way.
+            brush = object : ShaderBrush() {
+                override fun createShader(size: Size): Shader = LinearGradientShader(
+                    from = Offset.Zero,
+                    to = Offset(size.width, size.height),
+                    colors = listOf(
+                        borderTop,
+                        borderTop.copy(alpha = borderTop.alpha * 0.35f),
+                        borderBottom,
+                        borderTop.copy(alpha = borderTop.alpha * 0.3f),
+                        borderTop.copy(alpha = borderTop.alpha * 0.75f),
+                    ),
+                    colorStops = listOf(0f, 0.22f, 0.5f, 0.8f, 1f),
+                )
+            },
             shape = shape,
         )
 }
