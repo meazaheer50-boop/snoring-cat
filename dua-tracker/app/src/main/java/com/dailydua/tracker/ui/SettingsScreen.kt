@@ -225,6 +225,7 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
                     SwitchRow("Show translation", null, settings.showTranslation, vm::setShowTranslation)
                     HorizontalDivider(color = c.hairline)
                     SwitchRow("Keep screen on while reading", "Stops the screen from locking in the readers", settings.keepScreenOn, vm::setKeepScreenOn)
+                    SwitchRow("Salam greeting at start", "Writes \u201cAs-salamu alaykum\u201d in Arabic when the app opens", settings.salamIntro, vm::setSalamIntro)
                 }
             }
         }

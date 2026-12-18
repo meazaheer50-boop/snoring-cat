@@ -24,6 +24,7 @@ data class Settings(
     val showTransliteration: Boolean = true,
     val showTranslation: Boolean = true,
     val keepScreenOn: Boolean = true,
+    val salamIntro: Boolean = true,
     val background: String = "emerald",
     val design: String = "silk",
 )
@@ -36,6 +37,7 @@ class DuaRepository(private val context: Context) {
     private val translit = booleanPreferencesKey("show_transliteration")
     private val translation = booleanPreferencesKey("show_translation")
     private val keepOn = booleanPreferencesKey("keep_screen_on")
+    private val salamKey = booleanPreferencesKey("salam_intro")
     private val backgroundKey = stringPreferencesKey("background")
     private val designKey = stringPreferencesKey("background_design")
     private val startedKey = booleanPreferencesKey("backup_started")
@@ -56,6 +58,7 @@ class DuaRepository(private val context: Context) {
             showTransliteration = p[translit] ?: true,
             showTranslation = p[translation] ?: true,
             keepScreenOn = p[keepOn] ?: true,
+            salamIntro = p[salamKey] ?: true,
             background = p[backgroundKey] ?: "emerald",
             design = p[designKey] ?: "silk",
         )
@@ -85,6 +88,7 @@ class DuaRepository(private val context: Context) {
     suspend fun setShowTransliteration(on: Boolean) { context.store.edit { it[translit] = on } }
     suspend fun setShowTranslation(on: Boolean) { context.store.edit { it[translation] = on } }
     suspend fun setKeepScreenOn(on: Boolean) { context.store.edit { it[keepOn] = on } }
+    suspend fun setSalamIntro(on: Boolean) { context.store.edit { it[salamKey] = on } }
     suspend fun setBackground(id: String) { context.store.edit { it[backgroundKey] = id } }
     suspend fun setDesign(id: String) { context.store.edit { it[designKey] = id } }
 

@@ -99,6 +99,16 @@ class ScreenTour {
 
     @Test
     fun tour() {
+        // The opening salam, caught while it is being written (no idle wait, it is animating).
+        for ((name, at) in listOf("00a_salam_writing" to 700L, "00b_salam_written" to 1700L)) {
+            Thread.sleep(if (name.endsWith("writing")) at else 1000L)
+            inst.uiAutomation.takeScreenshot()?.let { bmp ->
+                val f = File(File(inst.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() }, "$name.png")
+                FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                shell("mkdir -p /data/local/tmp/shots")
+                shell("cp ${f.absolutePath} /data/local/tmp/shots/$name.png")
+            }
+        }
         // Then the first-launch notice about which surahs are included.
         rule.waitUntil(8000) { rule.onAllNodesWithText("Got it").fetchSemanticsNodes().isNotEmpty() }
         shot("00_intro", 600)

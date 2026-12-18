@@ -97,6 +97,8 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
       ) {
         GlassBackground {
             var tab by rememberSaveable { mutableStateOf(0) }
+            // The opening salam plays once per start; the first-run notice waits until it has finished.
+            var salamDone by rememberSaveable { mutableStateOf(false) }
             var openId by rememberSaveable { mutableStateOf<String?>(null) }
             var readingId by rememberSaveable { mutableStateOf<String?>(null) }
             val enteredTabs = remember { mutableStateListOf<Int>() }
@@ -295,7 +297,7 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
             }
 
             val introSeen by vm.introSeen.collectAsStateWithLifecycle()
-            if (!introSeen && !com.dailydua.tracker.data.AutoBackup.needsAccess) {
+            if (!introSeen && !com.dailydua.tracker.data.AutoBackup.needsAccess && (salamDone || !ui.settings.salamIntro)) {
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = {},
                     containerColor = Tokens.colors.surface200,
@@ -342,6 +344,7 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
                     onDismiss = { openId = null },
                 )
             }
+            SalamIntro(show = ui.settings.salamIntro && !salamDone, onDone = { salamDone = true })
         }
       }
     }

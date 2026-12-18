@@ -1,5 +1,7 @@
 package com.dailydua.tracker.ui
 
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Shader
@@ -117,7 +119,10 @@ enum class GlassVariant {
     ELEVATED,
 }
 
-/** Tactile spring press-scale modifier for interactive glass surfaces and buttons. */
+/**
+ * Liquid glass press: the button swells and flattens a little like a drop of water, wobbles back,
+ * and a soft light blooms from the point the finger touched.
+ */
 @Composable
 fun Modifier.bounceClick(
     pressedScale: Float = 0.96f,
@@ -128,18 +133,50 @@ fun Modifier.bounceClick(
 ): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) pressedScale else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "bounceClickScale",
+    val reduceMotion = rememberReduceMotion()
+    var touch by remember { mutableStateOf(Offset.Unspecified) }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { if (it is PressInteraction.Press) touch = it.pressPosition }
+    }
+    val pressed = isPressed && enabled && !reduceMotion
+    // Below 1 for small items keeps their old squeeze; the liquid swell is the same for all.
+    val base = if (pressed) pressedScale else 1f
+    val swellX by animateFloatAsState(
+        targetValue = if (pressed) base * 1.07f else 1f,
+        animationSpec = spring(dampingRatio = 0.42f, stiffness = 420f),
+        label = "liquidSwellX",
+    )
+    val swellY by animateFloatAsState(
+        targetValue = if (pressed) base * 1.0f else 1f,
+        animationSpec = spring(dampingRatio = 0.38f, stiffness = 360f),
+        label = "liquidSwellY",
+    )
+    val glow by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = if (pressed) tween(120) else tween(420, easing = FastOutSlowInEasing),
+        label = "liquidGlow",
     )
     return this
         .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
+            scaleX = swellX
+            scaleY = swellY
+        }
+        .drawWithContent {
+            drawContent()
+            if (glow > 0.01f) {
+                val at = if (touch.isSpecified) touch else Offset(size.width / 2f, size.height / 2f)
+                val r = maxOf(size.minDimension * 0.9f, 1f)
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color.White.copy(alpha = 0.38f * glow), Color.Transparent),
+                        center = at,
+                        radius = r,
+                    ),
+                    radius = r,
+                    center = at,
+                    blendMode = androidx.compose.ui.graphics.BlendMode.SrcAtop,
+                )
+            }
         }
         .clickable(
             interactionSource = interactionSource,
