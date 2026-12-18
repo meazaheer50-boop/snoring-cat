@@ -489,9 +489,14 @@ private fun BottomBar(selected: Int, visible: Boolean, onSelect: (Int) -> Unit) 
                         .clip(CircleShape)
                         .onGloballyPositioned {
                             val p = it.positionInRoot()
-                            tabEdges[i] = (p.x - barOrigin.x) to (p.x - barOrigin.x + it.size.width)
-                            tabTop = p.y - barOrigin.y
-                            tabHeight = it.size.height.toFloat()
+                            // Write only real changes, or every layout pass would trigger another one.
+                            val edges = (p.x - barOrigin.x) to (p.x - barOrigin.x + it.size.width)
+                            if (tabEdges[i] != edges) tabEdges[i] = edges
+                            if (on) {
+                                val top = p.y - barOrigin.y
+                                if (tabTop != top) tabTop = top
+                                if (tabHeight != it.size.height.toFloat()) tabHeight = it.size.height.toFloat()
+                            }
                         }
                         .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) })
                         .semantics { contentDescription = item.label }
