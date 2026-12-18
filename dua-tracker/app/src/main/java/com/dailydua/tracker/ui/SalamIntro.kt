@@ -151,6 +151,8 @@ fun SalamIntro(show: Boolean, onDone: () -> Unit) {
                         val s = 0.95f + 0.05f * write.value
                         scaleX = s; scaleY = s
                         translationY = (1f - veil.value) * -28f
+                        // Its own layer, so the shimmer lights only the letters, not the screen behind.
+                        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                     }
                     .drawWithContent {
                         val w = write.value

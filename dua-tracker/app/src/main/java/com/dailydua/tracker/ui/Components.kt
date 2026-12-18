@@ -160,6 +160,10 @@ fun Modifier.bounceClick(
         .graphicsLayer {
             scaleX = swellX
             scaleY = swellY
+            // While the glow shows, draw the button in its own layer so the glow lights only the
+            // button, never the screen around it.
+            compositingStrategy = if (glow > 0.01f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+            else androidx.compose.ui.graphics.CompositingStrategy.Auto
         }
         .drawWithContent {
             drawContent()
