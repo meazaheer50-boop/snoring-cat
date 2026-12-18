@@ -1,5 +1,6 @@
 package com.dailydua.tracker.ui
 
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
@@ -223,6 +224,8 @@ fun Modifier.glassSurface(
             c.glassBorderBottom,
         )
     }
+    val hl = c.glassHighlight
+    val dark = c.isDark
     val colorSpec = tween<Color>(durationMillis = 360, easing = FastOutSlowInEasing)
     val fillTop by animateColorAsState(targetFillTop, colorSpec, label = "glassFillTop")
     val fillBottom by animateColorAsState(targetFillBottom, colorSpec, label = "glassFillBottom")
@@ -244,38 +247,37 @@ fun Modifier.glassSurface(
             ),
             shape = shape,
         )
-        .drawWithContent {
+        .drawWithCache {
             // Liquid glass: light pools in the upper-left like a lens, a faint caustic gathers at the
             // lower-right, and the bottom edge darkens slightly to show the glass has thickness.
+            // Built once per size, not on every frame.
             val big = maxOf(size.width, size.height)
-            val hl = c.glassHighlight
-            drawRect(
-                Brush.radialGradient(
-                    listOf(hl.copy(alpha = hl.alpha * if (c.isDark) 0.55f else 0.42f), Color.Transparent),
-                    center = Offset(size.width * 0.16f, -size.height * 0.15f),
-                    radius = big * 0.85f,
-                ),
+            val lens = Brush.radialGradient(
+                listOf(hl.copy(alpha = hl.alpha * if (dark) 0.55f else 0.42f), Color.Transparent),
+                center = Offset(size.width * 0.16f, -size.height * 0.15f),
+                radius = big * 0.85f + 1f,
             )
-            drawRect(
-                Brush.radialGradient(
-                    listOf(hl.copy(alpha = hl.alpha * if (c.isDark) 0.22f else 0.18f), Color.Transparent),
-                    center = Offset(size.width * 0.94f, size.height * 1.05f),
-                    radius = minOf(size.width, size.height) * 1.1f + 1f,
-                ),
+            val caustic = Brush.radialGradient(
+                listOf(hl.copy(alpha = hl.alpha * if (dark) 0.22f else 0.18f), Color.Transparent),
+                center = Offset(size.width * 0.94f, size.height * 1.05f),
+                radius = minOf(size.width, size.height) * 1.1f + 1f,
             )
-            drawRect(
-                Brush.verticalGradient(
-                    0.72f to Color.Transparent,
-                    1f to Color.Black.copy(alpha = if (c.isDark) 0.16f else 0.05f),
-                ),
+            val depth = Brush.verticalGradient(
+                0.72f to Color.Transparent,
+                1f to Color.Black.copy(alpha = if (dark) 0.16f else 0.05f),
             )
-            drawContent()
+            onDrawWithContent {
+                drawRect(lens)
+                drawRect(caustic)
+                drawRect(depth)
+                drawContent()
+            }
         }
         .border(
             width = animatedBorderWidth,
             // Specular rim: bright on the top-left and bottom-right edges, nearly gone between them,
             // sized to each surface so a wide bar and a small chip catch light the same way.
-            brush = object : ShaderBrush() {
+            brush = remember(borderTop, borderBottom) { object : ShaderBrush() {
                 override fun createShader(size: Size): Shader = LinearGradientShader(
                     from = Offset.Zero,
                     to = Offset(size.width, size.height),
@@ -288,7 +290,7 @@ fun Modifier.glassSurface(
                     ),
                     colorStops = listOf(0f, 0.22f, 0.5f, 0.8f, 1f),
                 )
-            },
+            } },
             shape = shape,
         )
 }
