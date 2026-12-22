@@ -320,8 +320,8 @@ class ScreenTour {
             rule.onNodeWithText("Dark").performClick()
             shot("21_settings_dark", 1200)
             // Every background design, so each one is seen to draw without crashing.
-            for (name in listOf("Aurora", "Dunes", "Contour", "Veil", "Rain", "Moonlight", "Embers", "Mihrab", "Lanterns",
-                "Crescent", "Tasbih", "Minarets", "Fajr", "Kiswah", "Kaaba", "Dome", "Palms", "Ink", "Tawaf", "Candle", "Letters")) {
+            for (name in listOf("Dunes", "Contour", "Veil", "Rain", "Moonlight", "Embers", "Mihrab", "Lanterns",
+                "Crescent", "Tasbih", "Minarets", "Kiswah", "Kaaba", "Dome", "Palms", "Letters")) {
                 rule.onNodeWithText(name).performScrollTo().performClick()
                 shot("d_" + name.lowercase(), 900)
             }

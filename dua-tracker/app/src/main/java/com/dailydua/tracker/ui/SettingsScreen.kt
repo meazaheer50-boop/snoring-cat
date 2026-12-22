@@ -117,7 +117,7 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             backgroundDesigns.forEach { (id, label) ->
-                                Pill(text = label, filled = settings.design == id) { vm.setDesign(id) }
+                                Pill(text = label, filled = designOrDefault(settings.design) == id) { vm.setDesign(id) }
                             }
                         }
                         Spacer(Modifier.height(18.dp))

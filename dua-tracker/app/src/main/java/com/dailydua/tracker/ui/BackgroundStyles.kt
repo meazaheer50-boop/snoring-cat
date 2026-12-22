@@ -34,7 +34,6 @@ val LocalBackgroundStyle = compositionLocalOf { BackgroundStyle.all.first() }
 /** Motion designs for the backdrop, independent of its colours. */
 val backgroundDesigns = listOf(
     "silk" to "Silk",
-    "aurora" to "Aurora",
     "dunes" to "Dunes",
     "contour" to "Contour",
     "veil" to "Veil",
@@ -46,15 +45,14 @@ val backgroundDesigns = listOf(
     "hilal" to "Crescent",
     "tasbih" to "Tasbih",
     "minarets" to "Minarets",
-    "fajr" to "Fajr",
     "kiswah" to "Kiswah",
     "kaaba" to "Kaaba",
     "dome" to "Dome",
     "palms" to "Palms",
-    "ink" to "Ink",
-    "tawaf" to "Tawaf",
-    "candle" to "Candle",
     "huruf" to "Letters",
 )
 
 val LocalBackgroundDesign = compositionLocalOf { "silk" }
+
+/** The saved design, or Silk if it is one the app no longer has. */
+fun designOrDefault(id: String) = if (backgroundDesigns.any { it.first == id }) id else "silk"

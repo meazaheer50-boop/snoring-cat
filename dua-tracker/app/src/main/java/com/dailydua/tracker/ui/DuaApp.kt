@@ -93,7 +93,7 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
     DuaTheme(ui.settings.theme, bgStyle.accentDark, bgStyle.accentLight) {
       androidx.compose.runtime.CompositionLocalProvider(
           LocalBackgroundStyle provides BackgroundStyle.byId(ui.settings.background),
-          LocalBackgroundDesign provides ui.settings.design,
+          LocalBackgroundDesign provides designOrDefault(ui.settings.design),
       ) {
         GlassBackground {
             var tab by rememberSaveable { mutableStateOf(0) }

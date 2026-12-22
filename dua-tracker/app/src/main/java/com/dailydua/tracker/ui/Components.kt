@@ -449,35 +449,6 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             }
             val edgeA = Color.White.copy(alpha = if (c.isDark) 0.10f else 0.55f)
             when (design) {
-                "aurora" -> {
-                    // Curtains of light swaying across the whole screen, top to bottom.
-                    val cols = listOf(orbA, orbC, orbB, orbC, orbA)
-                    for (i in 0 until 5) {
-                        val cx = w * (0.1f + 0.2f * i)
-                        val path = Path()
-                        var y = -40f
-                        while (y <= h + 40f) {
-                            val u = y / h
-                            val x = cx + w * 0.09f * kotlin.math.sin(u * 6f + t * (if (i % 2 == 0) 1 else -1) + i * 2f) * (1f + 0.8f * voice) +
-                                w * 0.04f * (if (i % 2 == 0) dA else dB)
-                            if (y < 0f) path.moveTo(x, y) else path.lineTo(x, y)
-                            y += 48f
-                        }
-                        val col = cols[i]
-                        val glow = (1f + 0.9f * voice)
-                        for ((wd, al) in listOf(0.26f to 0.40f, 0.10f to 0.75f)) {
-                            val a = (col.alpha * al * glow).coerceAtMost(1f)
-                            drawPath(
-                                path,
-                                brush = Brush.verticalGradient(
-                                    listOf(col.copy(alpha = a * 0.5f), col.copy(alpha = a), col.copy(alpha = a * 0.6f), col.copy(alpha = a)),
-                                    startY = 0f, endY = h,
-                                ),
-                                style = Stroke(w * wd, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-                            )
-                        }
-                    }
-                }
                 "contour" -> {
                     // Thin flowing lines, like contours on a map of water.
                     val cols = listOf(orbA, orbC, orbB)
@@ -681,24 +652,6 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     val shade = if (c.isDark) Color.Black else style.a
                     skyline(h * 0.82f, 0.7f, 0.03f * dA + 0.08f, shade.copy(alpha = if (c.isDark) 0.28f else 0.14f))
                     skyline(h * 0.88f, 1f, 0.01f * dB, shade.copy(alpha = if (c.isDark) 0.55f else 0.26f))
-                }
-                "fajr" -> {
-                    // First light: thin bands of colour spreading along the horizon.
-                    val rise = 0.5f + 0.5f * kotlin.math.sin(ms / 9000f)
-                    orb(orbB.copy(alpha = (orbB.alpha * (2f + voice)).coerceAtMost(1f)), w * 0.5f, h * (0.80f - 0.04f * rise), w * (0.9f + 0.3f * voice))
-                    val cols = listOf(orbB, orbA, orbC)
-                    for (k in 0 until 9) {
-                        val y = h * (0.42f + 0.05f * k) + h * 0.004f * kotlin.math.sin(ms / 3000f + k)
-                        val col = cols[k % 3]
-                        val mid = w * (0.5f + 0.25f * kotlin.math.sin(ms / 7000f + k * 1.1f))
-                        drawRect(
-                            Brush.horizontalGradient(
-                                listOf(Color.Transparent, col.copy(alpha = (col.alpha * (1.6f + 0.2f * k) * (1f + voice)).coerceAtMost(1f)), Color.Transparent),
-                                startX = mid - w * 0.7f, endX = mid + w * 0.7f,
-                            ),
-                            topLeft = Offset(0f, y), size = Size(w, h * 0.004f * (1f + k * 0.35f)),
-                        )
-                    }
                 }
                 "kiswah" -> {
                     // A brocade of gold script repeated across the screen, the rows drifting in opposite directions.
@@ -914,66 +867,6 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     palm(w * 0.30f, h * 0.54f, -w * 0.03f, 0.8f, 1.3f)
                     palm(w * 0.86f, h * 0.48f, -w * 0.07f, 1f, 2.6f)
                     silk(h * (0.88f + 0.005f * dA), h * 0.03f, 0.5f, 1.1f, 0.6f, 1f, orbA.copy(alpha = (orbA.alpha * 1.8f).coerceAtMost(1f)), edgeA)
-                }
-                "ink" -> {
-                    // Drops of ink blooming in water, one after another.
-                    val cols = listOf(orbA, orbB, orbC)
-                    for (i in 0 until 7) {
-                        val period = 9000f + i * 1700f
-                        val x0 = ms / period + i * 0.17f
-                        val cyc = kotlin.math.floor(x0)
-                        val prog = x0 - cyc
-                        fun rnd(seed: Float): Float { val v = kotlin.math.sin(seed) * 43758.547f; return v - kotlin.math.floor(v) }
-                        val cx = w * rnd(cyc * 12.9898f + i * 78.233f)
-                        val cy = h * rnd(cyc * 39.346f + i * 11.135f)
-                        val col = cols[i % 3]
-                        val a = (col.alpha * 3f * (1f - prog) * (1f - prog) * kotlin.math.min(1f, prog * 8f) * (1f + voice)).coerceAtMost(1f)
-                        val r = w * (0.08f + 0.55f * prog)
-                        orb(col.copy(alpha = a), cx, cy, r)
-                        orb(col.copy(alpha = a * 0.8f), cx, cy, r * 0.45f)
-                    }
-                }
-                "tawaf" -> {
-                    // Points of light circling one centre, the nearer ones moving faster.
-                    val centre = Offset(w * 0.5f, h * 0.42f)
-                    orb(orbB.copy(alpha = (orbB.alpha * (2.2f + voice)).coerceAtMost(1f)), centre.x, centre.y, w * (0.35f + 0.15f * voice))
-                    val cols = listOf(style.a, style.b, style.c)
-                    for (i in 0 until 70) {
-                        val f = (i * 0.6180339f) % 1f
-                        val rad = w * (0.13f + 0.40f * f)
-                        val ang = i * 2.399f - ms * 0.00042f / (0.35f + f)
-                        val p = Offset(centre.x + rad * kotlin.math.cos(ang), centre.y + rad * 0.62f * kotlin.math.sin(ang))
-                        val depth = 0.6f + 0.4f * kotlin.math.sin(ang)
-                        val r = (1.2f + (i % 3) * 0.6f) * density * depth * (1f + 0.5f * voice)
-                        val col = cols[i % 3]
-                        drawCircle(col.copy(alpha = 0.10f * depth), r * 3.5f, p)
-                        drawCircle(col.copy(alpha = (if (c.isDark) 0.9f else 0.7f) * depth), r, p)
-                    }
-                }
-                "candle" -> {
-                    // One candle, its flame leaning and steadying.
-                    val cx = w * 0.5f
-                    val base = h * 0.74f
-                    val flick = 1f + 0.06f * kotlin.math.sin(ms / 95f) + 0.04f * kotlin.math.sin(ms / 41f) + 0.35f * voice
-                    val fh = h * 0.075f * flick
-                    val fw = w * 0.035f
-                    val sx = w * 0.008f * kotlin.math.sin(ms / 430f)
-                    val warm = Color(0xFFFFB45C)
-                    orb(warm.copy(alpha = (if (c.isDark) 0.30f else 0.22f) * flick.coerceAtMost(1.4f)), cx, base - fh * 0.5f, w * 0.85f)
-                    orb(warm.copy(alpha = 0.35f), cx, base - fh * 0.5f, w * 0.22f)
-                    val bw = w * 0.07f
-                    drawRoundRect(
-                        Brush.verticalGradient(listOf(Color(0xFFFFF3DC).copy(alpha = 0.75f), Color(0xFFFFF3DC).copy(alpha = 0.15f)), startY = base + h * 0.012f, endY = base + h * 0.2f),
-                        topLeft = Offset(cx - bw / 2f, base + h * 0.012f), size = Size(bw, h * 0.2f),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(bw * 0.2f),
-                    )
-                    drawLine(Color.Black.copy(alpha = 0.6f), Offset(cx, base + h * 0.012f), Offset(cx, base - h * 0.004f), strokeWidth = 1.5.dp.toPx())
-                    val flame = Path().apply {
-                        moveTo(cx, base)
-                        cubicTo(cx - fw, base - fh * 0.15f, cx - fw * 0.7f + sx, base - fh * 0.65f, cx + sx * 2f, base - fh)
-                        cubicTo(cx + fw * 0.7f + sx, base - fh * 0.65f, cx + fw, base - fh * 0.15f, cx, base)
-                    }
-                    drawPath(flame, Brush.verticalGradient(listOf(Color(0xFFFFF7E0), warm, Color(0xFFFF7A3C).copy(alpha = 0.85f)), startY = base - fh, endY = base))
                 }
                 "huruf" -> {
                     // Arabic letters rising and fading like breath on cold air.
