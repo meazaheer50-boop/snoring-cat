@@ -13,8 +13,8 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
-import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
@@ -46,10 +46,11 @@ object ZikrCounter {
 }
 
 /**
- * Lets volume down count while the screen is off or locked. Android hands volume keys to an app then
- * only through a media session that owns its volume, so this holds one, with a silent track so the
- * phone keeps it running. While the screen is on and unlocked it lets go, and volume works as usual.
- * It runs only while a counter is open and stops when the user leaves the app.
+ * Lets volume down count while the screen is off or locked. Android sends no key presses to apps then,
+ * but the key still moves the media volume while something plays. So this plays a silent track, counts
+ * each step down, and puts the volume straight back. (A remote-volume media session looks neater, but
+ * Android 13 and later skip those unless the app is casting.) While the screen is on and unlocked it
+ * lets go, and volume works as usual. It runs only while a counter is open.
  */
 class ZikrCounterService : Service() {
     private var id = ""
@@ -59,8 +60,27 @@ class ZikrCounterService : Service() {
     private var silence: AudioTrack? = null
     private var wake: PowerManager.WakeLock? = null
     private var lastKey = 0L
-    private var down = false
-    private var releases = false
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+    private var original = -1 // volume before listening, -1 while not listening
+    private var base = 0 // volume that every counted press returns to
+
+    private val volume = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (original < 0 || intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != AudioManager.STREAM_MUSIC) return
+            val now = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", base)
+            when {
+                now > base -> { base = now; original = now } // volume up still works
+                now < base -> {
+                    setVolume(base)
+                    // A held key repeats quickly; those repeats are not separate presses.
+                    val time = SystemClock.elapsedRealtime()
+                    val held = time - lastKey < 120
+                    lastKey = time
+                    if (!held) press()
+                }
+            }
+        }
+    }
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = update()
@@ -80,6 +100,9 @@ class ZikrCounterService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT)
         }
         ContextCompat.registerReceiver(this, screen, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(
+            this, volume, IntentFilter("android.media.VOLUME_CHANGED_ACTION"), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -95,48 +118,41 @@ class ZikrCounterService : Service() {
     private fun update() {
         val off = !getSystemService(PowerManager::class.java).isInteractive ||
             getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        if (off && total > 0) listen() else release()
+        if (off && ZikrCounter.count(id) < total) listen() else release()
     }
 
     private fun listen() {
-        val s = session ?: return
-        if (s.isActive) return
-        s.setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 100, 50) {
-            override fun onAdjustVolume(direction: Int) {
-                android.util.Log.w("ZikrCounter", "volume direction=$direction")
-                if (direction == 0) { // the key was let go
-                    releases = true
-                    down = false
-                    return
-                }
-                if (direction > 0) return
-                // A held key repeats: once 0.5 s in, then quickly. Only the first press counts. Phones
-                // that never report letting go fall back to ignoring just the quick repeats.
-                val now = SystemClock.elapsedRealtime()
-                val held = if (releases) down && now - lastKey < 700 else now - lastKey < 120
-                down = true
-                lastKey = now
-                if (!held) press()
-            }
-        })
-        s.isActive = true
+        if (original >= 0) return
+        original = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        // At zero there is no step down to notice, so sit one above it until counting ends.
+        base = original.coerceAtLeast(1)
+        if (base != original) setVolume(base)
+        session?.isActive = true
         startSilence()
         wake = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dailydua:zikr").apply { acquire(60 * 60 * 1000L) }
     }
 
     private fun release() {
-        session?.run { if (isActive) { isActive = false; setPlaybackToLocal(MEDIA) } }
+        if (original >= 0 && base != original) setVolume(original)
+        original = -1
+        session?.isActive = false
         silence?.run { runCatching { stop() }; release() }
         silence = null
         wake?.run { if (isHeld) release() }
         wake = null
     }
 
+    private fun setVolume(level: Int) {
+        // Do Not Disturb can refuse this; counting carries on without it.
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0) }
+    }
+
     private fun press() {
         if (!ZikrCounter.add(id, total)) return
         buzz(ZikrCounter.count(id) >= total)
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+        if (ZikrCounter.count(id) >= total) release()
     }
 
     private fun buzz(finished: Boolean) {
@@ -185,6 +201,7 @@ class ZikrCounterService : Service() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(screen) }
+        runCatching { unregisterReceiver(volume) }
         release()
         session?.release()
         session = null
