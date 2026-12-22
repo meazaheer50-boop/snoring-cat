@@ -79,9 +79,7 @@ jobs:
             adb shell settings put global transition_animation_scale 1 || true
             adb shell settings put global window_animation_scale 1 || true
             adb shell am force-stop com.dailydua.tracker || true
-            adb shell am start -n com.dailydua.tracker/.MainActivity || true
-            sleep 4
-            adb shell screenrecord --time-limit 8 --size 540x1200 /data/local/tmp/anim.mp4 || true
+            (adb shell screenrecord --time-limit 16 --size 540x1200 /data/local/tmp/anim.mp4 &) ; sleep 1; adb shell am start -n com.dailydua.tracker/.MainActivity; sleep 18
             adb pull /data/local/tmp/anim.mp4 ../shots/ || true
 
       - uses: actions/upload-artifact@v4

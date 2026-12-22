@@ -8,24 +8,9 @@ package com.dailydua.tracker.data
 object Adhkar {
     val all = listOf(
         Dua(id = "quls-3x", title = "The three Quls", tag = "Al-Ikhlas, Al-Falaq, An-Nas · ×3 each", time = TimeOfDay.ANYTIME, category = "Morning & evening adhkar", repeat = 3,
-            arabic = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
-قُلۡ هُوَ ٱللَّهُ أَحَدٌ ٱللَّهُ ٱلصَّمَدُ لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ
-
-بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
-قُلۡ أَعُوذُ بِرَبِّ ٱلۡفَلَقِ مِن شَرِّ مَا خَلَقَ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ وَمِن شَرِّ ٱلنَّفَّـٰثَٰتِ فِي ٱلۡعُقَدِ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ
-
-بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
-قُلۡ أَعُوذُ بِرَبِّ ٱلنَّاسِ مَلِكِ ٱلنَّاسِ إِلَٰهِ ٱلنَّاسِ مِن شَرِّ ٱلۡوَسۡوَاسِ ٱلۡخَنَّاسِ ٱلَّذِي يُوَسۡوِسُ فِي صُدُورِ ٱلنَّاسِ مِنَ ٱلۡجِنَّةِ وَٱلنَّاسِ",
-            transliteration = "Qul huwa Allahu ahadun Allahu alssamadu Lam yalid walam yooladu Walam yakun lahu kufuwan ahadun
-
-Qul aAAoothu birabbi alfalaqi Min sharri ma khalaqa Wamin sharri ghasiqin itha waqaba Wamin sharri alnnaffathati fee alAAuqadi Wamin sharri hasidin itha hasada
-
-Qul aAAoothu birabbi alnnasi Maliki alnnasi Ilahi alnnasi Min sharri alwaswasi alkhannasi Allathee yuwaswisu fee sudoori alnnasi Mina aljinnati wa alnnasm",
-            translation = "Say, \"He is Allah, [who is] One Allah, the Eternal Refuge He neither begets nor is born Nor is there to Him any equivalent
-
-Say, \"I seek refuge in the Lord of daybreak From the evil of that which He created And from the evil of darkness when it settles And from the evil of the blowers in knots And from the evil of an envier when he envies
-
-Say, \"I seek refuge in the Lord of mankind The Sovereign of mankind The God of mankind From the evil of the retreating whisperer Who whispers [evil] into the breasts of mankind From among the jinn and mankind",
+            arabic = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ\nقُلۡ هُوَ ٱللَّهُ أَحَدٌ ٱللَّهُ ٱلصَّمَدُ لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ\n\nبِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ\nقُلۡ أَعُوذُ بِرَبِّ ٱلۡفَلَقِ مِن شَرِّ مَا خَلَقَ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ وَمِن شَرِّ ٱلنَّفَّـٰثَٰتِ فِي ٱلۡعُقَدِ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ\n\nبِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ\nقُلۡ أَعُوذُ بِرَبِّ ٱلنَّاسِ مَلِكِ ٱلنَّاسِ إِلَٰهِ ٱلنَّاسِ مِن شَرِّ ٱلۡوَسۡوَاسِ ٱلۡخَنَّاسِ ٱلَّذِي يُوَسۡوِسُ فِي صُدُورِ ٱلنَّاسِ مِنَ ٱلۡجِنَّةِ وَٱلنَّاسِ",
+            transliteration = "Qul huwa Allahu ahadun Allahu alssamadu Lam yalid walam yooladu Walam yakun lahu kufuwan ahadun\n\nQul aAAoothu birabbi alfalaqi Min sharri ma khalaqa Wamin sharri ghasiqin itha waqaba Wamin sharri alnnaffathati fee alAAuqadi Wamin sharri hasidin itha hasada\n\nQul aAAoothu birabbi alnnasi Maliki alnnasi Ilahi alnnasi Min sharri alwaswasi alkhannasi Allathee yuwaswisu fee sudoori alnnasi Mina aljinnati wa alnnasm",
+            translation = "Say, \"He is Allah, [who is] One Allah, the Eternal Refuge He neither begets nor is born Nor is there to Him any equivalent\n\nSay, \"I seek refuge in the Lord of daybreak From the evil of that which He created And from the evil of darkness when it settles And from the evil of the blowers in knots And from the evil of an envier when he envies\n\nSay, \"I seek refuge in the Lord of mankind The Sovereign of mankind The God of mankind From the evil of the retreating whisperer Who whispers [evil] into the breasts of mankind From among the jinn and mankind",
             source = "Quran 112, 113, 114. Recite each three times in the morning and evening: “they will suffice you against everything” (Abu Dawud 5082, Tirmidhi 3575). Arabic: Tanzil. English: Saheeh International."),
         Dua(id = "bismillah-la-yadurr", title = "Nothing can harm with His name", tag = "Bismillahil-ladhi la yadurru · ×3", time = TimeOfDay.ANYTIME, category = "Morning & evening adhkar", repeat = 3,
             arabic = "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
@@ -78,8 +63,7 @@ Say, \"I seek refuge in the Lord of mankind The Sovereign of mankind The God of 
             translation = "None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things competent.",
             source = "Said once after the 33 of each, to make a hundred: his sins are forgiven even if they are like the foam of the sea. Muslim 597."),
         Dua(id = "fatiha", title = "Al-Fatihah", tag = "The Opening · recited in every prayer", time = TimeOfDay.ANYTIME, category = "After every prayer", repeat = 1,
-            arabic = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
-ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ مَٰلِكِ يَوۡمِ ٱلدِّينِ إِيَّاكَ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ ٱهۡدِنَا ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ وَلَا ٱلضَّآلِّينَ",
+            arabic = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ\nٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ مَٰلِكِ يَوۡمِ ٱلدِّينِ إِيَّاكَ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ ٱهۡدِنَا ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ وَلَا ٱلضَّآلِّينَ",
             transliteration = "Bismi Allahi alrrahmani alrraheemi Alhamdu lillahi rabbi alAAalameena Alrrahmani alrraheemi Maliki yawmi alddeeni Iyyaka naAAbudu waiyyaka nastaAAeenu Ihdina alssirata almustaqeema Sirata allatheena anAAamta AAalayhim ghayri almaghdoobi AAalayhim wala alddalleena",
             translation = "In the name of Allah, the Entirely Merciful, the Especially Merciful [All] praise is [due] to Allah, Lord of the worlds The Entirely Merciful, the Especially Merciful Sovereign of the Day of Recompense It is You we worship and You we ask for help Guide us to the straight path The path of those upon whom You have bestowed favor, not of those who have evoked [Your] anger or of those who are astray",
             source = "Quran 1. “There is no prayer for one who does not recite the Opening of the Book” (Bukhari 756). Arabic: Tanzil. English: Saheeh International."),
@@ -109,21 +93,9 @@ Say, \"I seek refuge in the Lord of mankind The Sovereign of mankind The God of 
             translation = "All praise is for Allah who clothed me with this and provided it for me without any might or power from me.",
             source = "Abu Dawud 4023, graded hasan by a number of scholars."),
         Dua(id = "sneezing", title = "When someone sneezes", tag = "Alhamdulillah · Yarhamukallah", time = TimeOfDay.ANYTIME, category = "Everyday moments", repeat = 1,
-            arabic = "الْحَمْدُ لِلَّهِ
-
-يَرْحَمُكَ اللَّهُ
-
-يَهْدِيكُمُ اللَّهُ وَيُصْلِحُ بَالَكُمْ",
-            transliteration = "Alhamdulillah (the one who sneezed)
-
-Yarhamukallah (the one who hears)
-
-Yahdikumullahu wa yuslihu balakum (the reply)",
-            translation = "All praise is for Allah.
-
-May Allah have mercy on you.
-
-May Allah guide you and set your affairs right.",
+            arabic = "الْحَمْدُ لِلَّهِ\n\nيَرْحَمُكَ اللَّهُ\n\nيَهْدِيكُمُ اللَّهُ وَيُصْلِحُ بَالَكُمْ",
+            transliteration = "Alhamdulillah (the one who sneezed)\n\nYarhamukallah (the one who hears)\n\nYahdikumullahu wa yuslihu balakum (the reply)",
+            translation = "All praise is for Allah.\n\nMay Allah have mercy on you.\n\nMay Allah guide you and set your affairs right.",
             source = "Bukhari 6224."),
         Dua(id = "riding", title = "Riding or setting off on a journey", tag = "Subhanal-ladhi sakhkhara lana hadha", time = TimeOfDay.ANYTIME, category = "Everyday moments", repeat = 1,
             arabic = "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ",
