@@ -1,5 +1,7 @@
 package com.dailydua.tracker
 
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasTestTag
 import android.Manifest
 import android.graphics.Bitmap
 import androidx.compose.ui.test.hasScrollAction
@@ -134,6 +136,22 @@ class ScreenTour {
             rule.waitUntil(5000) { rule.onAllNodesWithText("Mark as done").fetchSemanticsNodes().isNotEmpty() }
             shot("06_short_dua_sheet")
             back()
+        }
+        step("adhkar_counter") {
+            scrollTo("SubhanAllah")
+            shot("06b_adhkar_section")
+            rule.onAllNodesWithText("SubhanAllah").onFirst().performClick()
+            rule.waitForIdle()
+            repeat(5) { rule.onNodeWithTag("tapCounter").performClick() }
+            shot("06c_tap_counter", 900)
+            back()
+        }
+        step("search") {
+            rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("search"))
+            rule.onNodeWithTag("search").performTextInput("mosque")
+            shot("06d_search", 900)
+            rule.onNodeWithContentDescription("Clear search").performClick()
+            rule.waitForIdle()
         }
         step("recitation") {
             scrollTo("Dua al-Qunoot")

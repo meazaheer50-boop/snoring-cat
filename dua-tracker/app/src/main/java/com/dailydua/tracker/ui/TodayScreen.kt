@@ -1,5 +1,9 @@
 package com.dailydua.tracker.ui
 
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -56,6 +60,11 @@ import com.dailydua.tracker.ui.theme.Tokens
 @Composable
 fun TodayScreen(ui: UiState, onOpen: (Dua) -> Unit, onFavorite: (String) -> Unit) {
     val all = SampleDuas.all
+    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val q = query.trim()
+    val results = if (q.isEmpty()) emptyList() else all.filter { d ->
+        listOf(d.title, d.tag, d.translation, d.transliteration, d.category.orEmpty()).any { it.contains(q, ignoreCase = true) }
+    }
     // Progress counts the daily morning and evening duas. The rest is a library to browse.
     val daily = all.filter { it.time != TimeOfDay.ANYTIME }
     val doneCount = daily.count { it.id in ui.doneToday }
@@ -72,8 +81,24 @@ fun TodayScreen(ui: UiState, onOpen: (Dua) -> Unit, onFavorite: (String) -> Unit
         item(key = "hero") {
             StaggeredEntrance(index = 1) { Hero(doneCount, daily.size) }
         }
-        daySection("Through the day", daily, ui, onOpen, onFavorite)
-        groups.forEach { (title, list) -> daySection(title, list, ui, onOpen, onFavorite) }
+        item(key = "search") { SearchField(query) { query = it } }
+        if (q.isNotEmpty()) {
+            if (results.isEmpty()) {
+                item(key = "no-results") {
+                    Text(
+                        "No dua matches \u201c$q\u201d. Try a word from its title or meaning, like \u201cfood\u201d or \u201cforgive\u201d.",
+                        style = DuaType.body,
+                        color = Tokens.colors.inkMuted,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                    )
+                }
+            } else {
+                daySection("Results", results, ui, onOpen, onFavorite)
+            }
+        } else {
+            daySection("Through the day", daily, ui, onOpen, onFavorite)
+            groups.forEach { (title, list) -> daySection(title, list, ui, onOpen, onFavorite) }
+        }
     }
 }
 
@@ -282,3 +307,57 @@ private fun Hero(done: Int, total: Int) {
     }
 }
 
+
+
+@Composable
+private fun SearchField(query: String, onChange: (String) -> Unit) {
+    val c = Tokens.colors
+    androidx.compose.foundation.text.BasicTextField(
+        value = query,
+        onValueChange = onChange,
+        singleLine = true,
+        textStyle = DuaType.body.copy(color = c.ink),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(c.brand),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .testTag("search"),
+        decorationBox = { inner ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .glassSurface(shape = RoundedCornerShape(26.dp), variant = GlassVariant.FROST)
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = c.inkMuted,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) Text("Search duas and adhkar", style = DuaType.body, color = c.inkMuted)
+                    inner()
+                }
+                if (query.isNotEmpty()) {
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .bounceClick(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Clear search") { onChange("") },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.material3.Icon(
+                            androidx.compose.material.icons.Icons.Rounded.Close,
+                            contentDescription = "Clear search",
+                            tint = c.inkMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        },
+    )
+}

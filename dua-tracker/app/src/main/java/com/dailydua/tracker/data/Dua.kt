@@ -26,6 +26,8 @@ data class Dua(
     val source: String? = null,
     /** Heading used to group longer or topical duas on the Today screen. */
     val category: String? = null,
+    /** How many times it is recited; above 1 the sheet shows a tap counter. */
+    val repeat: Int = 1,
 )
 
 /** Sample content only. Review and replace with verified duas before release. */
@@ -144,5 +146,5 @@ object SampleDuas {
             category = "Janazah prayer",
             source = "Al-Fatiha is from the Uthmani text. The salawat and the duas after the third takbir follow well-known narrations (Bukhari 3370, Muslim 963). Scholars differ on some details, so follow your local imam.",
         ),
-    ) + MoreDuas.all
+    ) + Adhkar.all + MoreDuas.all
 }

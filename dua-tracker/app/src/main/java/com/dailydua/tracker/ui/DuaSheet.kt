@@ -30,6 +30,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
@@ -138,6 +142,11 @@ fun DuaSheet(
                 }
             }
 
+            if (dua.repeat > 1) {
+                Spacer(Modifier.height(14.dp))
+                TapCounter(dua.id, dua.repeat)
+            }
+
             dua.source?.let {
                 Spacer(Modifier.height(10.dp))
                 Text(it, style = DuaType.caption, color = c.inkMuted, modifier = Modifier.padding(horizontal = 4.dp))
@@ -160,3 +169,79 @@ fun DuaSheet(
     }
 }
 
+
+
+/**
+ * Counts recitations: tap anywhere on the ring for each one. A light tick on every tap, a firmer
+ * one when the count is complete; tap again after that to start over.
+ */
+@Composable
+private fun TapCounter(id: String, total: Int) {
+    val c = Tokens.colors
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var count by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val complete = count >= total
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = count.toFloat() / total,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
+        label = "counterProgress",
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .glassSurface(shape = RoundedCornerShape(22.dp), variant = if (complete) GlassVariant.SOFT_EMERALD else GlassVariant.FROST)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(76.dp)
+                .then(androidx.compose.ui.Modifier.testTag("tapCounter"))
+                .bounceClick(pressedScale = 0.9f, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Count one") {
+                    if (complete) {
+                        count = 0
+                    } else {
+                        count += 1
+                        haptics.performHapticFeedback(
+                            if (count >= total) androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
+                            else androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
+                        )
+                    }
+                }
+                .androidx_drawRing(progress, c.brand, c.hairline),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                if (complete) "\u2713" else "$count",
+                style = DuaType.displayMd.copy(fontSize = 24.sp),
+                color = c.brand,
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (complete) "Done, all $total" else "$count of $total",
+                style = DuaType.title,
+                color = c.ink,
+            )
+            Text(
+                if (complete) "Tap the circle to count again." else "Tap the circle each time you recite it.",
+                style = DuaType.caption,
+                color = c.inkMuted,
+            )
+        }
+    }
+}
+
+
+private fun Modifier.androidx_drawRing(progress: Float, color: Color, track: Color) = this.drawBehind {
+    val stroke = 6.dp.toPx()
+    val inset = stroke / 2f
+    val sz = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+    val tl = androidx.compose.ui.geometry.Offset(inset, inset)
+    drawArc(track, 0f, 360f, false, tl, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+    drawArc(
+        color, -90f, 360f * progress.coerceIn(0f, 1f), false, tl, sz,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+    )
+}
