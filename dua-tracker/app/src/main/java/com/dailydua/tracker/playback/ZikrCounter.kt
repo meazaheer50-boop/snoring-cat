@@ -64,22 +64,41 @@ class ZikrCounterService : Service() {
     private var original = -1 // volume before listening, -1 while not listening
     private var base = 0 // volume that every counted press returns to
 
-    private val volume = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (original < 0 || intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != AudioManager.STREAM_MUSIC) return
-            val now = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", base)
-            when {
-                now > base -> { base = now; original = now } // volume up still works
-                now < base -> {
-                    setVolume(base)
-                    // A held key repeats quickly; those repeats are not separate presses.
-                    val time = SystemClock.elapsedRealtime()
-                    val held = time - lastKey < 120
-                    lastKey = time
-                    if (!held) press()
-                }
-            }
+    private var lastCheck = 0L
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val watch = object : Runnable {
+        override fun run() {
+            check()
+            if (original >= 0) handler.postDelayed(this, CHECK_MS)
         }
+    }
+
+    /**
+     * Turns volume steps into counts and puts the volume back. Reading the volume here, rather than
+     * waiting for Android's volume broadcast, keeps presses from being merged when the phone is busy.
+     */
+    private fun check() {
+        if (original < 0) return
+        val time = SystemClock.elapsedRealtime()
+        val stalled = time - lastCheck > 250
+        lastCheck = time
+        val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        if (now > base) { // volume up still works
+            base = now
+            original = now
+        } else if (now < base) {
+            val steps = base - now
+            setVolume(base)
+            // A held key repeats quickly; those repeats are not separate presses. After a stall, several
+            // steps are several presses.
+            val held = time - lastKey < 120
+            lastKey = time
+            repeat(if (stalled) steps else if (held) 0 else 1) { press() }
+        }
+    }
+
+    private val volume = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = check()
     }
 
     private val screen = object : BroadcastReceiver() {
@@ -118,7 +137,7 @@ class ZikrCounterService : Service() {
     private fun update() {
         val off = !getSystemService(PowerManager::class.java).isInteractive ||
             getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        if (off && ZikrCounter.count(id) < total) listen() else release()
+        if (off && ZikrCounter.count(id) < total) listen() else { check(); release() }
     }
 
     private fun listen() {
@@ -127,15 +146,21 @@ class ZikrCounterService : Service() {
         // At zero there is no step down to notice, so sit one above it until counting ends.
         base = original.coerceAtLeast(1)
         if (base != original) setVolume(base)
+        lastCheck = SystemClock.elapsedRealtime()
         session?.isActive = true
         startSilence()
         wake = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dailydua:zikr").apply { acquire(60 * 60 * 1000L) }
+        handler.post(watch)
     }
 
     private fun release() {
-        if (original >= 0 && base != original) setVolume(original)
-        original = -1
+        handler.removeCallbacks(watch)
+        if (original >= 0) {
+            val back = original
+            original = -1
+            if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) != back) setVolume(back)
+        }
         session?.isActive = false
         silence?.run { runCatching { stop() }; release() }
         silence = null
@@ -213,6 +238,7 @@ class ZikrCounterService : Service() {
     companion object {
         private const val CHANNEL = "zikr_counter"
         private const val NOTIFICATION = 4101
+        private const val CHECK_MS = 40L
         private val MEDIA: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 

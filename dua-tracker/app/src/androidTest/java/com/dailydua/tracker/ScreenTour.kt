@@ -169,6 +169,22 @@ class ScreenTour {
             shot("06c2_after_screen_off", 900)
             back()
         }
+        step("long_dua_sheet") {
+            // A long dua with large text on a short screen: Close must stay on screen.
+            shell("wm size 1080x1920")
+            Thread.sleep(2500)
+            scrollTo("Ayat al-Kursi")
+            rule.onAllNodesWithText("Ayat al-Kursi").onFirst().performClick()
+            rule.waitForIdle()
+            shot("06d_ayat_kursi_short_screen", 1200)
+            val close = rule.onNodeWithText("Close").fetchSemanticsNode()
+            check(close.boundsInWindow.height >= close.size.height - 1) { "Close is cut off: ${close.boundsInWindow}" }
+            rule.onNodeWithText("Close").performClick()
+            rule.waitForIdle()
+            check(rule.onAllNodesWithText("Close").fetchSemanticsNodes().isEmpty()) { "Close did not close the sheet" }
+            shell("wm size reset")
+            Thread.sleep(2500)
+        }
         step("search") {
             rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("search"))
             rule.onNodeWithTag("search").performTextInput("mosque")

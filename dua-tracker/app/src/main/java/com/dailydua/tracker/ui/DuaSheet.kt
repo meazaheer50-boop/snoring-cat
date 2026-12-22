@@ -104,7 +104,8 @@ fun DuaSheet(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextSizeControl(settings.arabicSize, onSize) }
             Spacer(Modifier.height(8.dp))
 
-            // Frosted glass verse card
+            // Frosted glass verse card. It takes only the room the rest leaves, so the buttons always show.
+            Box(Modifier.weight(1f, fill = false)) {
             StaggeredEntrance(index = 1) {
                 Column(
                     Modifier
@@ -140,6 +141,7 @@ fun DuaSheet(
                         Text(dua.translation, style = DuaType.body, color = c.ink)
                     }
                 }
+            }
             }
 
             if (dua.repeat > 1) {
