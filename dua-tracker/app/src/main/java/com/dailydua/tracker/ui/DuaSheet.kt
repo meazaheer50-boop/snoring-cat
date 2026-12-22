@@ -144,7 +144,7 @@ fun DuaSheet(
 
             if (dua.repeat > 1) {
                 Spacer(Modifier.height(14.dp))
-                TapCounter(dua.id, dua.repeat)
+                TapCounter(dua.id, dua.title, dua.repeat)
             }
 
             dua.source?.let {
@@ -176,21 +176,21 @@ fun DuaSheet(
  * one when the count is complete; tap again after that to start over.
  */
 @Composable
-private fun TapCounter(id: String, total: Int) {
+private fun TapCounter(id: String, title: String, total: Int) {
     val c = Tokens.colors
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    var count by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val count = com.dailydua.tracker.playback.ZikrCounter.count(id)
     val complete = count >= total
     fun countOne() {
-        if (count >= total) return
-        count += 1
+        if (!com.dailydua.tracker.playback.ZikrCounter.add(id, total)) return
         haptics.performHapticFeedback(
-            if (count >= total) androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
+            if (com.dailydua.tracker.playback.ZikrCounter.count(id) >= total) androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
             else androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
         )
     }
     // Volume down never restarts a finished count, so extra presses do no harm.
     VolumeDownCounts { countOne() }
+    ScreenOffCounting(id, title, total)
     val progress by androidx.compose.animation.core.animateFloatAsState(
         targetValue = count.toFloat() / total,
         animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
@@ -208,7 +208,7 @@ private fun TapCounter(id: String, total: Int) {
                 .size(76.dp)
                 .then(androidx.compose.ui.Modifier.testTag("tapCounter"))
                 .bounceClick(pressedScale = 0.9f, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Count one") {
-                    if (complete) count = 0 else countOne()
+                    if (complete) com.dailydua.tracker.playback.ZikrCounter.reset(id) else countOne()
                 }
                 .androidx_drawRing(progress, c.brand, c.hairline),
             contentAlignment = Alignment.Center,
@@ -227,7 +227,7 @@ private fun TapCounter(id: String, total: Int) {
                 color = c.ink,
             )
             Text(
-                if (complete) "Tap the circle to count again." else "Tap the circle or press volume down each time.",
+                if (complete) "Tap the circle to count again." else "Tap the circle or press volume down. Works with the screen off too.",
                 style = DuaType.caption,
                 color = c.inkMuted,
             )
@@ -248,6 +248,33 @@ private fun Modifier.androidx_drawRing(progress: Float, color: Color, track: Col
     )
 }
 
+
+/** Keeps the screen-off counter ready while this zikr is open; leaving the app for another ends it. */
+@Composable
+private fun ScreenOffCounting(id: String, title: String, total: Int) {
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(id, lifecycle) {
+        val counter = com.dailydua.tracker.playback.ZikrCounter
+        if (counter.count(id) >= total) counter.reset(id)
+        val power = context.getSystemService(android.os.PowerManager::class.java)
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_START ->
+                    com.dailydua.tracker.playback.ZikrCounterService.start(context, id, title, total)
+                // Stopped with the screen still on means another app is in front.
+                androidx.lifecycle.Lifecycle.Event.ON_STOP ->
+                    if (power.isInteractive) com.dailydua.tracker.playback.ZikrCounterService.stop(context)
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            com.dailydua.tracker.playback.ZikrCounterService.stop(context)
+        }
+    }
+}
 
 /**
  * While shown, volume down calls [onPress] instead of changing the volume, and the screen stays on.

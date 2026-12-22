@@ -147,6 +147,16 @@ class ScreenTour {
             rule.waitForIdle()
             rule.onNodeWithText("8 of 33").assertExists()
             shot("06c_tap_counter", 900)
+            // Screen off: the same key still counts.
+            device.sleep()
+            Thread.sleep(2500)
+            repeat(4) { shell("input keyevent KEYCODE_VOLUME_DOWN"); Thread.sleep(500) }
+            device.wakeUp()
+            Thread.sleep(1000)
+            shell("wm dismiss-keyguard")
+            Thread.sleep(1500)
+            rule.waitUntil(5000) { rule.onAllNodesWithText("12 of 33").fetchSemanticsNodes().isNotEmpty() }
+            shot("06c2_after_screen_off", 900)
             back()
         }
         step("search") {
