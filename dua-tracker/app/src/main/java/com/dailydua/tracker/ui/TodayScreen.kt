@@ -59,6 +59,9 @@ import com.dailydua.tracker.ui.theme.Tokens
 
 @Composable
 fun TodayScreen(ui: UiState, onOpen: (Dua) -> Unit, onFavorite: (String) -> Unit) {
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    // Leave the search field when a dua opens, so the keyboard closes and Back works on the first press.
+    val open: (Dua) -> Unit = { focus.clearFocus(); onOpen(it) }
     val all = SampleDuas.all
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val q = query.trim()
@@ -93,11 +96,11 @@ fun TodayScreen(ui: UiState, onOpen: (Dua) -> Unit, onFavorite: (String) -> Unit
                     )
                 }
             } else {
-                daySection("Results", results, ui, onOpen, onFavorite)
+                daySection("Results", results, ui, open, onFavorite)
             }
         } else {
-            daySection("Through the day", daily, ui, onOpen, onFavorite)
-            groups.forEach { (title, list) -> daySection(title, list, ui, onOpen, onFavorite) }
+            daySection("Through the day", daily, ui, open, onFavorite)
+            groups.forEach { (title, list) -> daySection(title, list, ui, open, onFavorite) }
         }
     }
 }
@@ -311,11 +314,14 @@ private fun Hero(done: Int, total: Int) {
 
 @Composable
 private fun SearchField(query: String, onChange: (String) -> Unit) {
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val c = Tokens.colors
     androidx.compose.foundation.text.BasicTextField(
         value = query,
         onValueChange = onChange,
         singleLine = true,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focus.clearFocus() }),
         textStyle = DuaType.body.copy(color = c.ink),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(c.brand),
         modifier = Modifier
@@ -346,7 +352,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
                     Box(
                         Modifier
                             .size(36.dp)
-                            .bounceClick(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Clear search") { onChange("") },
+                            .bounceClick(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Clear search") { onChange(""); focus.clearFocus() },
                         contentAlignment = Alignment.Center,
                     ) {
                         androidx.compose.material3.Icon(
