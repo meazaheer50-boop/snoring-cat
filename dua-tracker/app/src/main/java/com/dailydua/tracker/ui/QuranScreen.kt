@@ -62,7 +62,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -181,6 +183,37 @@ private fun NamesCard(onOpenDua: (String) -> Unit) {
     }
 }
 
+/** The benefits button's look: a tinted pill with a star, and an arrow that turns when it is open. */
+@Composable
+private fun BenefitsLabel(open: Boolean) {
+    val c = Tokens.colors
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "benefitsArrow")
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(c.brand.copy(alpha = 0.14f))
+            .border(1.dp, c.brand.copy(alpha = 0.55f), CircleShape)
+            .padding(start = 12.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Star, contentDescription = null, tint = c.brand, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            if (open) "Hide benefits" else "Benefits",
+            style = DuaType.caption.copy(fontWeight = FontWeight.Bold),
+            color = c.brand,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(2.dp))
+        Icon(
+            Icons.Rounded.KeyboardArrowDown,
+            contentDescription = null,
+            tint = c.brand,
+            modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = turn },
+        )
+    }
+}
+
 @Composable
 private fun SurahCard(s: MushafSurah, lastPage: Int, pages: Int, onRead: (MushafSurah) -> Unit) {
     val c = Tokens.colors
@@ -221,15 +254,13 @@ private fun SurahCard(s: MushafSurah, lastPage: Int, pages: Int, onRead: (Mushaf
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         ) { Text("Read: ${s.whenToRead}", style = DuaType.caption.copy(fontWeight = FontWeight.Bold), color = c.goldInk) }
         Spacer(Modifier.height(6.dp))
-        Text(
-            if (showBenefits) "Hide benefits" else "Benefits",
-            style = DuaType.caption.copy(fontWeight = FontWeight.Bold),
-            color = c.brand,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
+        Box(
+            Modifier
+                .heightIn(min = 52.dp)
                 .bounceClick(role = Role.Button, onClickLabel = "Show benefits") { showBenefits = !showBenefits }
-                .padding(vertical = 14.dp),
-        )
+                .padding(vertical = 6.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) { BenefitsLabel(showBenefits) }
         AnimatedVisibility(showBenefits, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                 s.benefits.forEach { Text("•  $it", style = DuaType.caption, color = c.ink) }
@@ -637,7 +668,7 @@ private fun TextReader(surah: MushafSurah, gold: Color, showEnglish: Boolean, ar
                         color = gold,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(if (open) "Hide benefits" else "Benefits", style = DuaType.caption.copy(fontWeight = FontWeight.Bold), color = c.brand)
+                    BenefitsLabel(open)
                 }
                 AnimatedVisibility(open, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     Column {
