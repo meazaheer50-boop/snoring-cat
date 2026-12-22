@@ -33,8 +33,10 @@ entry (`audioAsset`). Timings are found from the audio's quiet gaps between vers
   optional `whenToRead` and `benefits`.
 
 * Pages: add the surah to `SURAHS` in `tools/mushaf_pages.py`, run it with the quran-json
-  `chapters/en` folder, and put the page count it prints in `Mushaf.kt`. Every surah uses this
-  one page style (black frame, ruled lines); there is no second edition.
+  `chapters/en` folder, and put the page count it prints in `Mushaf.kt` (`lined`). These are the
+  lined, framed pages.
+* Clean pages (no frame or lines, the default style): transparent PNGs 1100 px wide holding only
+  this surah, in `assets/mushaf/<id>/clean/1.png ...`; put their count in `clean`.
 
 ## 5. Normalize and check (required — CI fails otherwise)
 ```

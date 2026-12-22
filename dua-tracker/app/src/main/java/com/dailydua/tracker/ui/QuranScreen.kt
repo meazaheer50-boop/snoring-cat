@@ -102,6 +102,7 @@ import com.dailydua.tracker.playback.PlayerHub
 import com.dailydua.tracker.ui.theme.DuaType
 import com.dailydua.tracker.ui.theme.Tokens
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -130,7 +131,7 @@ fun QuranScreen(ui: UiState, onRead: (MushafSurah) -> Unit, onOpenDua: (String) 
         }
         itemsIndexed(Mushaf.all, key = { _, s -> s.id }) { i, s ->
             StaggeredEntrance(index = 1 + i) {
-                SurahCard(s, ui.lastPages[s.id] ?: 0, onRead)
+                SurahCard(s, ui.lastPages[s.id] ?: 0, s.pages(ui.settings.cleanPages), onRead)
             }
         }
         item(key = "names") {
@@ -181,7 +182,7 @@ private fun NamesCard(onOpenDua: (String) -> Unit) {
 }
 
 @Composable
-private fun SurahCard(s: MushafSurah, lastPage: Int, onRead: (MushafSurah) -> Unit) {
+private fun SurahCard(s: MushafSurah, lastPage: Int, pages: Int, onRead: (MushafSurah) -> Unit) {
     val c = Tokens.colors
     val ps by PlayerHub.state.collectAsStateWithLifecycle()
     val dua = SampleDuas.all.firstOrNull { it.id == s.audioDuaId }
@@ -237,7 +238,7 @@ private fun SurahCard(s: MushafSurah, lastPage: Int, onRead: (MushafSurah) -> Un
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Pill(
-                text = if (lastPage > 0) "Continue · page ${minOf(lastPage + 1, s.pages)} of ${s.pages}" else "Start reading",
+                text = if (lastPage > 0) "Continue · page ${lastPage + 1} of $pages" else "Start reading",
                 filled = true,
                 modifier = Modifier.weight(1f),
             ) { onRead(s) }
@@ -292,6 +293,8 @@ fun MushafReader(
     surah: MushafSurah,
     startPage: Int,
     onPageChange: (Int) -> Unit,
+    cleanPages: Boolean,
+    onCleanPages: (Boolean) -> Unit,
     arabicSize: Int,
     onSize: (Int) -> Unit,
     favorite: Boolean,
@@ -308,7 +311,7 @@ fun MushafReader(
         if (eff >= 1) com.dailydua.tracker.ui.theme.ThemeMode.DARK else com.dailydua.tracker.ui.theme.ThemeMode.LIGHT,
         bg.accentDark, bg.accentLight,
     ) {
-        MushafReaderBody(surah, startPage, onPageChange, arabicSize, onSize, favorite, onToggleFavorite, onReminder, onClose, eff) { onTone((eff + 1) % 3) }
+        MushafReaderBody(surah, startPage, onPageChange, cleanPages, onCleanPages, arabicSize, onSize, favorite, onToggleFavorite, onReminder, onClose, eff) { onTone((eff + 1) % 3) }
     }
 }
 
@@ -318,6 +321,8 @@ private fun MushafReaderBody(
     surah: MushafSurah,
     startPage: Int,
     onPageChange: (Int) -> Unit,
+    cleanPages: Boolean,
+    onCleanPages: (Boolean) -> Unit,
     arabicSize: Int,
     onSize: (Int) -> Unit,
     favorite: Boolean,
@@ -329,7 +334,10 @@ private fun MushafReaderBody(
 ) {
     val c = Tokens.colors
     BackHandler(onBack = onClose)
-    val pager = rememberPagerState(initialPage = startPage.coerceIn(0, surah.pages - 1)) { surah.pages }
+    // Each page style has its own page count, so each gets its own pager, opened at the same place.
+    val pager = androidx.compose.runtime.key(cleanPages) {
+        rememberPagerState(initialPage = startPage) { surah.pages(cleanPages) }
+    }
     val scope = rememberCoroutineScope()
     var zoomed by remember { mutableStateOf(false) }
     var chrome by remember { mutableStateOf(true) }
@@ -348,7 +356,8 @@ private fun MushafReaderBody(
         }
         onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
     }
-    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { onPageChange(it) } }
+    val savePage by androidx.compose.runtime.rememberUpdatedState(onPageChange)
+    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.drop(1).collect { savePage(it) } }
     val ps by PlayerHub.state.collectAsStateWithLifecycle()
     val dua = SampleDuas.all.firstOrNull { it.id == surah.audioDuaId }
     val playingThis = dua != null && ps.mediaId == dua.id && ps.isPlaying
@@ -398,7 +407,7 @@ private fun MushafReaderBody(
                         userScrollEnabled = !zoomed,
                         modifier = Modifier.fillMaxSize(),
                     ) { page ->
-                        MushafPage(surah, page, onZoomChange = { zoomed = it }, onTap = { if (!fullscreen) chrome = !chrome })
+                        MushafPage(surah, page, cleanPages, onZoomChange = { zoomed = it }, onTap = { if (!fullscreen) chrome = !chrome })
                     }
                 }
             }
@@ -414,6 +423,7 @@ private fun MushafReaderBody(
                             .border(1.dp, gold.copy(alpha = 0.5f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) { Text("${pager.currentPage + 1}", style = DuaType.caption.copy(fontWeight = FontWeight.Bold), color = c.ink) }
+                    PageStyleSwitch(cleanPages, onCleanPages, Modifier.align(Alignment.CenterEnd).padding(end = 14.dp))
                 }
             }
 
@@ -522,6 +532,28 @@ private fun MushafReaderBody(
                     .bounceClick(role = Role.Button, onClickLabel = "Exit full screen") { fullscreen = false; chrome = true },
                 contentAlignment = Alignment.Center,
             ) { Icon(AppIcons.FullscreenExit, contentDescription = "Exit full screen", tint = c.ink) }
+        }
+    }
+}
+
+/** Clean pages or lined ones: a two-part switch beside the page number. */
+@Composable
+private fun PageStyleSwitch(clean: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val c = Tokens.colors
+    Row(
+        modifier
+            .testTag("pageStyle")
+            .border(1.dp, c.brand.copy(alpha = 0.6f), CircleShape)
+            .clip(CircleShape)
+            .bounceClick(role = Role.Button, onClickLabel = "Change page style") { onChange(!clean) }
+            .padding(3.dp),
+    ) {
+        listOf("Clean" to true, "Lined" to false).forEach { (label, value) ->
+            val on = clean == value
+            Box(
+                Modifier.clip(CircleShape).background(if (on) c.brand else Color.Transparent).padding(horizontal = 11.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(label, style = DuaType.caption.copy(fontWeight = FontWeight.Bold), color = if (on) c.onBrand else c.ink, maxLines = 1) }
         }
     }
 }
@@ -668,13 +700,13 @@ private fun TextReader(surah: MushafSurah, gold: Color, showEnglish: Boolean, ar
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MushafPage(surah: MushafSurah, page: Int, onZoomChange: (Boolean) -> Unit, onTap: () -> Unit) {
+private fun MushafPage(surah: MushafSurah, page: Int, clean: Boolean, onZoomChange: (Boolean) -> Unit, onTap: () -> Unit) {
     val c = Tokens.colors
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(null, surah.id, page) {
+    val bitmap by produceState<ImageBitmap?>(null, surah.id, page, clean) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                context.assets.open("mushaf/${surah.id}/${page + 1}.png").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+                context.assets.open("mushaf/${surah.id}/${if (clean) "clean/" else ""}${page + 1}.png").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
             }.getOrNull()
         }
     }

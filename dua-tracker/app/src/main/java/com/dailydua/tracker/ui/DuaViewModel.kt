@@ -40,7 +40,7 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
         @Suppress("UNCHECKED_CAST")
         val playlist = values[3] as List<String>
         @Suppress("UNCHECKED_CAST")
-        val lastPages = values[4] as Map<String, Int>
+        val lastPages = values[4] as Map<String, Pair<Int, Boolean>>
         @Suppress("UNCHECKED_CAST")
         val favorites = values[5] as Set<String>
         val today = LocalDate.now()
@@ -50,7 +50,10 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
             streak = streak(entries, today),
             reminders = reminders,
             playlist = playlist,
-            lastPages = lastPages,
+            lastPages = com.dailydua.tracker.data.Mushaf.all.associate { s ->
+                val (page, clean) = lastPages[s.id] ?: (0 to settings.cleanPages)
+                s.id to s.pageIn(settings.cleanPages, page, clean)
+            },
             favorites = favorites,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
@@ -82,6 +85,7 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
     fun setKeepScreenOn(on: Boolean) = viewModelScope.launch { repo.setKeepScreenOn(on) }
     fun setSalamIntro(on: Boolean) = viewModelScope.launch { repo.setSalamIntro(on) }
     fun setDesign(id: String) = viewModelScope.launch { repo.setDesign(id) }
+    fun setCleanPages(on: Boolean) = viewModelScope.launch { repo.setCleanPages(on) }
     fun setBackground(id: String) = viewModelScope.launch { repo.setBackground(id) }
 
     fun saveReminder(r: Reminder) = viewModelScope.launch { repo.saveReminder(r) }
@@ -92,6 +96,6 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
     val readTone: StateFlow<Int> = repo.readTone.stateIn(viewModelScope, SharingStarted.Eagerly, -1)
     fun setReadTone(t: Int) = viewModelScope.launch { repo.setReadTone(t) }
     fun dismissIntro() = viewModelScope.launch { repo.markIntroSeen() }
-    fun setLastPage(id: String, page: Int) = viewModelScope.launch { repo.setLastPage(id, page) }
+    fun setLastPage(id: String, page: Int, clean: Boolean) = viewModelScope.launch { repo.setLastPage(id, page, clean) }
     fun rescheduleReminders() = viewModelScope.launch { repo.rescheduleAll() }
 }

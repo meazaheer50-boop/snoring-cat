@@ -258,7 +258,9 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
                     MushafReader(
                         surah = surah,
                         startPage = ui.lastPages[surah.id] ?: 0,
-                        onPageChange = { vm.setLastPage(surah.id, it) },
+                        onPageChange = { vm.setLastPage(surah.id, it, ui.settings.cleanPages) },
+                        cleanPages = ui.settings.cleanPages,
+                        onCleanPages = { vm.setCleanPages(it) },
                         arabicSize = ui.settings.arabicSize,
                         onSize = { vm.adjustArabicSize(it) },
                         favorite = surah.id in ui.favorites,

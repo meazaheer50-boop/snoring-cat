@@ -233,6 +233,8 @@ class ScreenTour {
             shot("12_mushaf_page2", 1500)
             rule.onRoot().performTouchInput { swipeRight(startX = width * 0.3f, endX = width * 0.75f) }
             shot("12b_mushaf_page3", 1500)
+            rule.onNodeWithTag("pageStyle").performClick()
+            shot("12c_mushaf_lined", 2000)
             rule.onNodeWithTag("toneToggle").performClick()
             shot("12d_tone_next", 900)
             rule.onNodeWithTag("toneToggle").performClick()
@@ -257,6 +259,8 @@ class ScreenTour {
             shot("13d_kahf_text", 1500)
             rule.onNodeWithTag("verseToggle").performClick()
             shot("13e_kahf_pages", 2000)
+            rule.onNodeWithTag("pageStyle").performClick()
+            shot("13f_kahf_clean", 2000)
             rule.onNodeWithTag("verseToggle").performClick()
             back()
         }
