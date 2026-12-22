@@ -172,7 +172,7 @@ fun DuaSheet(
 
 
 /**
- * Counts recitations: tap anywhere on the ring for each one. A light tick on every tap, a firmer
+ * Counts recitations: tap the ring, or press volume down, for each one. A light tick on every tap, a firmer
  * one when the count is complete; tap again after that to start over.
  */
 @Composable
@@ -181,6 +181,16 @@ private fun TapCounter(id: String, total: Int) {
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     var count by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableIntStateOf(0) }
     val complete = count >= total
+    fun countOne() {
+        if (count >= total) return
+        count += 1
+        haptics.performHapticFeedback(
+            if (count >= total) androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
+            else androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
+        )
+    }
+    // Volume down never restarts a finished count, so extra presses do no harm.
+    VolumeDownCounts { countOne() }
     val progress by androidx.compose.animation.core.animateFloatAsState(
         targetValue = count.toFloat() / total,
         animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
@@ -198,15 +208,7 @@ private fun TapCounter(id: String, total: Int) {
                 .size(76.dp)
                 .then(androidx.compose.ui.Modifier.testTag("tapCounter"))
                 .bounceClick(pressedScale = 0.9f, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Count one") {
-                    if (complete) {
-                        count = 0
-                    } else {
-                        count += 1
-                        haptics.performHapticFeedback(
-                            if (count >= total) androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
-                            else androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
-                        )
-                    }
+                    if (complete) count = 0 else countOne()
                 }
                 .androidx_drawRing(progress, c.brand, c.hairline),
             contentAlignment = Alignment.Center,
@@ -225,7 +227,7 @@ private fun TapCounter(id: String, total: Int) {
                 color = c.ink,
             )
             Text(
-                if (complete) "Tap the circle to count again." else "Tap the circle each time you recite it.",
+                if (complete) "Tap the circle to count again." else "Tap the circle or press volume down each time.",
                 style = DuaType.caption,
                 color = c.inkMuted,
             )
@@ -244,4 +246,36 @@ private fun Modifier.androidx_drawRing(progress: Float, color: Color, track: Col
         color, -90f, 360f * progress.coerceIn(0f, 1f), false, tl, sz,
         style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
     )
+}
+
+
+/**
+ * While shown, volume down calls [onPress] instead of changing the volume, and the screen stays on.
+ * The sheet lives in its own window, so the key is caught there; volume up keeps its normal job.
+ */
+@Composable
+private fun VolumeDownCounts(onPress: () -> Unit) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val press by androidx.compose.runtime.rememberUpdatedState(onPress)
+    androidx.compose.runtime.DisposableEffect(view) {
+        val window = generateSequence(view.parent) { it.parent }
+            .filterIsInstance<androidx.compose.ui.window.DialogWindowProvider>().firstOrNull()?.window
+        val original = window?.callback
+        if (window != null && original != null) {
+            window.callback = object : android.view.Window.Callback by original {
+                override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+                    if (event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return original.dispatchKeyEvent(event)
+                    // Holding the key counts once.
+                    if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) press()
+                    return true
+                }
+            }
+        }
+        val keptOn = view.keepScreenOn
+        view.keepScreenOn = true
+        onDispose {
+            if (original != null) window.callback = original
+            view.keepScreenOn = keptOn
+        }
+    }
 }

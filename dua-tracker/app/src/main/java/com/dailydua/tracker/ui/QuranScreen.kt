@@ -387,7 +387,7 @@ private fun MushafReaderBody(
                 Text("Surah ${surah.number}", style = DuaType.caption, color = c.inkMuted, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             }
             }
-            }
+
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (!pagesMode) {
                     TextReader(surah, gold, showEnglish, arabicSize, onTap = { if (!fullscreen) chrome = !chrome })

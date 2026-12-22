@@ -143,6 +143,9 @@ class ScreenTour {
             rule.onAllNodesWithText("SubhanAllah").onFirst().performClick()
             rule.waitForIdle()
             repeat(5) { rule.onNodeWithTag("tapCounter").performClick() }
+            repeat(3) { device.pressKeyCode(android.view.KeyEvent.KEYCODE_VOLUME_DOWN); Thread.sleep(250) }
+            rule.waitForIdle()
+            rule.onNodeWithText("8 of 33").assertExists()
             shot("06c_tap_counter", 900)
             back()
         }
