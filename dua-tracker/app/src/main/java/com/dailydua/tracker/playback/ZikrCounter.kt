@@ -103,6 +103,7 @@ class ZikrCounterService : Service() {
         if (s.isActive) return
         s.setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 100, 50) {
             override fun onAdjustVolume(direction: Int) {
+                android.util.Log.w("ZikrCounter", "volume direction=$direction")
                 if (direction == 0) { // the key was let go
                     releases = true
                     down = false
