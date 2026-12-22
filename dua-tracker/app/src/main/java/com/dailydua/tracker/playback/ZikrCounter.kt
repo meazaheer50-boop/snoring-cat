@@ -93,6 +93,7 @@ class ZikrCounterService : Service() {
     private fun update() {
         val off = !getSystemService(PowerManager::class.java).isInteractive ||
             getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        android.util.Log.w("ZikrCounter", "screen off or locked=$off total=$total")
         if (off && total > 0) listen() else release()
     }
 
@@ -101,6 +102,7 @@ class ZikrCounterService : Service() {
         if (s.isActive) return
         s.setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 100, 50) {
             override fun onAdjustVolume(direction: Int) {
+                android.util.Log.w("ZikrCounter", "volume direction=$direction")
                 if (direction >= 0) return
                 // A held key repeats quickly; only the first press counts.
                 val now = SystemClock.elapsedRealtime()
@@ -174,6 +176,7 @@ class ZikrCounterService : Service() {
     }
 
     override fun onDestroy() {
+        android.util.Log.w("ZikrCounter", "stopped")
         runCatching { unregisterReceiver(screen) }
         release()
         session?.release()

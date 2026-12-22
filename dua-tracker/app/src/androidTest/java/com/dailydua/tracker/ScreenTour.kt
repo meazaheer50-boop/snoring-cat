@@ -150,7 +150,15 @@ class ScreenTour {
             // Screen off: the same key still counts.
             device.sleep()
             Thread.sleep(2500)
+            android.util.Log.w("ScreenTour", "screen on=${device.isScreenOn}")
             repeat(4) { shell("input keyevent KEYCODE_VOLUME_DOWN"); Thread.sleep(500) }
+            for (d in listOf("media_session", "power")) {
+                inst.uiAutomation.executeShellCommand("dumpsys $d").use { pfd ->
+                    val f = File(inst.targetContext.getExternalFilesDir(null), "dump_$d.txt")
+                    f.writeBytes(FileInputStream(pfd.fileDescriptor).use { it.readBytes() })
+                    shell("mkdir -p /data/local/tmp/shots"); shell("cp ${f.absolutePath} /data/local/tmp/shots/dump_$d.txt")
+                }
+            }
             device.wakeUp()
             Thread.sleep(1000)
             shell("wm dismiss-keyguard")
