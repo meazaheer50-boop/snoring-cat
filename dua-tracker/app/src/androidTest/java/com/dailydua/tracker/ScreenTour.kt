@@ -150,14 +150,18 @@ class ScreenTour {
             // Screen off: the same key still counts.
             device.sleep()
             Thread.sleep(2500)
-            android.util.Log.w("ScreenTour", "screen on=${device.isScreenOn}")
-            repeat(4) { shell("input keyevent KEYCODE_VOLUME_DOWN"); Thread.sleep(500) }
-            for (d in listOf("media_session", "power")) {
-                inst.uiAutomation.executeShellCommand("dumpsys $d").use { pfd ->
-                    val f = File(inst.targetContext.getExternalFilesDir(null), "dump_$d.txt")
-                    f.writeBytes(FileInputStream(pfd.fileDescriptor).use { it.readBytes() })
-                    shell("mkdir -p /data/local/tmp/shots"); shell("cp ${f.absolutePath} /data/local/tmp/shots/dump_$d.txt")
-                }
+            // Injected keys skip the media session while asleep, so press the emulated hardware key.
+            val inputs = inst.uiAutomation.executeShellCommand("getevent -pl").use { pfd ->
+                String(FileInputStream(pfd.fileDescriptor).use { it.readBytes() })
+            }
+            val node = inputs.split("add device").firstOrNull { "KEY_VOLUMEDOWN" in it }
+                ?.let { Regex("/dev/input/event\\d+").find(it)?.value }
+            android.util.Log.w("ScreenTour", "screen on=${device.isScreenOn} volume key on $node")
+            repeat(4) {
+                shell("sendevent $node 1 114 1"); shell("sendevent $node 0 0 0")
+                Thread.sleep(80)
+                shell("sendevent $node 1 114 0"); shell("sendevent $node 0 0 0")
+                Thread.sleep(500)
             }
             device.wakeUp()
             Thread.sleep(1000)

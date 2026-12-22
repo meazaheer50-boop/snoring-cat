@@ -59,6 +59,8 @@ class ZikrCounterService : Service() {
     private var silence: AudioTrack? = null
     private var wake: PowerManager.WakeLock? = null
     private var lastKey = 0L
+    private var down = false
+    private var releases = false
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = update()
@@ -93,7 +95,6 @@ class ZikrCounterService : Service() {
     private fun update() {
         val off = !getSystemService(PowerManager::class.java).isInteractive ||
             getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        android.util.Log.w("ZikrCounter", "screen off or locked=$off total=$total")
         if (off && total > 0) listen() else release()
     }
 
@@ -102,11 +103,17 @@ class ZikrCounterService : Service() {
         if (s.isActive) return
         s.setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 100, 50) {
             override fun onAdjustVolume(direction: Int) {
-                android.util.Log.w("ZikrCounter", "volume direction=$direction")
-                if (direction >= 0) return
-                // A held key repeats quickly; only the first press counts.
+                if (direction == 0) { // the key was let go
+                    releases = true
+                    down = false
+                    return
+                }
+                if (direction > 0) return
+                // A held key repeats: once 0.5 s in, then quickly. Only the first press counts. Phones
+                // that never report letting go fall back to ignoring just the quick repeats.
                 val now = SystemClock.elapsedRealtime()
-                val held = now - lastKey < 120
+                val held = if (releases) down && now - lastKey < 700 else now - lastKey < 120
+                down = true
                 lastKey = now
                 if (!held) press()
             }
@@ -176,7 +183,6 @@ class ZikrCounterService : Service() {
     }
 
     override fun onDestroy() {
-        android.util.Log.w("ZikrCounter", "stopped")
         runCatching { unregisterReceiver(screen) }
         release()
         session?.release()
