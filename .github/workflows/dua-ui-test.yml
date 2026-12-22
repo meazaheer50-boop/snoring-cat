@@ -57,6 +57,7 @@ jobs:
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell settings put global hide_error_dialogs 1 || true
             adb logcat -c || true
+            (sh tools/press_volume.sh > ../press.txt 2>&1 &)
             adb shell am instrument -w -e class com.dailydua.tracker.ScreenTour com.dailydua.tracker.test/androidx.test.runner.AndroidJUnitRunner > ../instrument.txt 2>&1 || true
             mkdir -p ../shots
             adb pull /data/local/tmp/shots ../shots/ || true
@@ -100,7 +101,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/out
-          cp -r shots instrument.txt logcat.txt reinstall.txt /tmp/out/ 2>/dev/null || true
+          cp -r shots press.txt instrument.txt logcat.txt reinstall.txt /tmp/out/ 2>/dev/null || true
           cd /tmp/out
           git init -q -b dua-ui-shots
           git config user.name "github-actions[bot]"

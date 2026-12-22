@@ -150,19 +150,17 @@ class ScreenTour {
             // Screen off: the same key still counts.
             device.sleep()
             Thread.sleep(2500)
-            // Injected keys skip the media session while asleep, so press the emulated hardware key.
-            val inputs = inst.uiAutomation.executeShellCommand("getevent -pl").use { pfd ->
-                String(FileInputStream(pfd.fileDescriptor).use { it.readBytes() })
+            // Injected keys skip the media session while asleep, so tools/press_volume.sh, running
+            // beside the emulator, presses the hardware key four times when this file appears.
+            shell("touch /data/local/tmp/press_volume")
+            repeat(30) {
+                Thread.sleep(1000)
+                val waiting = inst.uiAutomation.executeShellCommand("ls /data/local/tmp").use { pfd ->
+                    "press_volume" in String(FileInputStream(pfd.fileDescriptor).use { it.readBytes() })
+                }
+                if (!waiting) return@repeat
             }
-            val node = inputs.split("add device").firstOrNull { "KEY_VOLUMEDOWN" in it }
-                ?.let { Regex("/dev/input/event\\d+").find(it)?.value }
-            android.util.Log.w("ScreenTour", "screen on=${device.isScreenOn} volume key on $node")
-            repeat(4) {
-                shell("sendevent $node 1 114 1"); shell("sendevent $node 0 0 0")
-                Thread.sleep(80)
-                shell("sendevent $node 1 114 0"); shell("sendevent $node 0 0 0")
-                Thread.sleep(500)
-            }
+            android.util.Log.w("ScreenTour", "screen still off=${!device.isScreenOn}")
             device.wakeUp()
             Thread.sleep(1000)
             shell("wm dismiss-keyguard")
