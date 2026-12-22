@@ -388,7 +388,6 @@ private fun MushafReaderBody(
             }
             }
             }
-
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (!pagesMode) {
                     TextReader(surah, gold, showEnglish, arabicSize, onTap = { if (!fullscreen) chrome = !chrome })
