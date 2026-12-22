@@ -85,6 +85,7 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
     fun setKeepScreenOn(on: Boolean) = viewModelScope.launch { repo.setKeepScreenOn(on) }
     fun setSalamIntro(on: Boolean) = viewModelScope.launch { repo.setSalamIntro(on) }
     fun setDesign(id: String) = viewModelScope.launch { repo.setDesign(id) }
+    fun setPagesMode(on: Boolean) = viewModelScope.launch { repo.setPagesMode(on) }
     fun setCleanPages(on: Boolean) = viewModelScope.launch { repo.setCleanPages(on) }
     fun setBackground(id: String) = viewModelScope.launch { repo.setBackground(id) }
 

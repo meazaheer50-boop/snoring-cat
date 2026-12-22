@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -251,6 +252,13 @@ class ScreenTour {
             shot("12b_mushaf_page3", 1500)
             rule.onNodeWithTag("pageStyle").performClick()
             shot("12c_mushaf_lined", 2000)
+            // Switching style, however often, must never fall back to the text view.
+            repeat(4) {
+                rule.onNodeWithTag("pageStyle").performClick()
+                Thread.sleep(700)
+                rule.onNodeWithTag("pageStyle").assertExists()
+                rule.onNodeWithText("English").assertDoesNotExist()
+            }
             rule.onNodeWithTag("toneToggle").performClick()
             shot("12d_tone_next", 900)
             rule.onNodeWithTag("toneToggle").performClick()
@@ -272,8 +280,8 @@ class ScreenTour {
             // A surah whose pages are set by tools/mushaf_pages.py.
             scrollTo("Surah Al-Kahf")
             rule.onAllNodesWithText("Surah Al-Kahf").onFirst().performClick()
-            shot("13d_kahf_text", 1500)
-            rule.onNodeWithTag("verseToggle").performClick()
+            // Another surah opens in the same view and style that were left on.
+            rule.waitUntil(5000) { rule.onAllNodesWithTag("pageStyle").fetchSemanticsNodes().isNotEmpty() }
             shot("13e_kahf_pages", 2000)
             rule.onNodeWithTag("pageStyle").performClick()
             shot("13f_kahf_clean", 2000)

@@ -27,6 +27,8 @@ data class Settings(
     val salamIntro: Boolean = true,
     /** Mushaf page style: clean pages, or lined ones with a frame. */
     val cleanPages: Boolean = true,
+    /** The Quran reader shows mushaf pages rather than flowing text; kept for every surah. */
+    val pagesMode: Boolean = false,
     val background: String = "emerald",
     val design: String = "silk",
 )
@@ -40,6 +42,7 @@ class DuaRepository(private val context: Context) {
     private val translation = booleanPreferencesKey("show_translation")
     private val keepOn = booleanPreferencesKey("keep_screen_on")
     private val salamKey = booleanPreferencesKey("salam_intro")
+    private val pagesModeKey = booleanPreferencesKey("pages_mode")
     private val cleanKey = booleanPreferencesKey("clean_pages")
     private val backgroundKey = stringPreferencesKey("background")
     private val designKey = stringPreferencesKey("background_design")
@@ -63,6 +66,7 @@ class DuaRepository(private val context: Context) {
             keepScreenOn = p[keepOn] ?: true,
             salamIntro = p[salamKey] ?: true,
             cleanPages = p[cleanKey] ?: true,
+            pagesMode = p[pagesModeKey] ?: false,
             background = p[backgroundKey] ?: "emerald",
             design = p[designKey] ?: "silk",
         )
@@ -93,6 +97,7 @@ class DuaRepository(private val context: Context) {
     suspend fun setShowTranslation(on: Boolean) { context.store.edit { it[translation] = on } }
     suspend fun setKeepScreenOn(on: Boolean) { context.store.edit { it[keepOn] = on } }
     suspend fun setSalamIntro(on: Boolean) { context.store.edit { it[salamKey] = on } }
+    suspend fun setPagesMode(on: Boolean) { context.store.edit { it[pagesModeKey] = on } }
     suspend fun setCleanPages(on: Boolean) { context.store.edit { it[cleanKey] = on } }
     suspend fun setBackground(id: String) { context.store.edit { it[backgroundKey] = id } }
     suspend fun setDesign(id: String) { context.store.edit { it[designKey] = id } }

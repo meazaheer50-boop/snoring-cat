@@ -293,6 +293,8 @@ fun MushafReader(
     surah: MushafSurah,
     startPage: Int,
     onPageChange: (Int) -> Unit,
+    pagesMode: Boolean,
+    onPagesMode: (Boolean) -> Unit,
     cleanPages: Boolean,
     onCleanPages: (Boolean) -> Unit,
     arabicSize: Int,
@@ -311,7 +313,7 @@ fun MushafReader(
         if (eff >= 1) com.dailydua.tracker.ui.theme.ThemeMode.DARK else com.dailydua.tracker.ui.theme.ThemeMode.LIGHT,
         bg.accentDark, bg.accentLight,
     ) {
-        MushafReaderBody(surah, startPage, onPageChange, cleanPages, onCleanPages, arabicSize, onSize, favorite, onToggleFavorite, onReminder, onClose, eff) { onTone((eff + 1) % 3) }
+        MushafReaderBody(surah, startPage, onPageChange, pagesMode, onPagesMode, cleanPages, onCleanPages, arabicSize, onSize, favorite, onToggleFavorite, onReminder, onClose, eff) { onTone((eff + 1) % 3) }
     }
 }
 
@@ -321,6 +323,8 @@ private fun MushafReaderBody(
     surah: MushafSurah,
     startPage: Int,
     onPageChange: (Int) -> Unit,
+    pagesMode: Boolean,
+    onPagesMode: (Boolean) -> Unit,
     cleanPages: Boolean,
     onCleanPages: (Boolean) -> Unit,
     arabicSize: Int,
@@ -341,7 +345,6 @@ private fun MushafReaderBody(
     val scope = rememberCoroutineScope()
     var zoomed by remember { mutableStateOf(false) }
     var chrome by remember { mutableStateOf(true) }
-    var pagesMode by rememberSaveable { mutableStateOf(false) }
     var showEnglish by rememberSaveable { mutableStateOf(false) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     val view = LocalView.current
@@ -477,7 +480,7 @@ private fun MushafReaderBody(
                         filled = false,
                         modifier = Modifier.weight(1f).testTag("verseToggle"),
                         horizontalPadding = 8.dp,
-                    ) { pagesMode = !pagesMode }
+                    ) { onPagesMode(!pagesMode) }
                     if (!pagesMode) {
                         Pill(
                             text = if (showEnglish) "Arabic" else "English",
