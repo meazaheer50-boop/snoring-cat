@@ -32,6 +32,10 @@ entry (`audioAsset`). Timings are found from the audio's quiet gaps between vers
 * `Mushaf.kt` — a `MushafSurah` with number, juz, Arabic/English name, meaning, and
   optional `whenToRead` and `benefits`.
 
+* Pages: add the surah to `SURAHS` in `tools/mushaf_pages.py`, run it with the quran-json
+  `chapters/en` folder, and put the page count it prints in `Mushaf.kt`. Every surah uses this
+  one page style (black frame, ruled lines); there is no second edition.
+
 ## 5. Normalize and check (required — CI fails otherwise)
 ```
 python3 tools/quran_text.py normalize

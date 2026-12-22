@@ -1,0 +1,8 @@
+<resources>
+    <!-- The system launch screen is a plain page in the greeting's colour, so the two read as one. -->
+    <style name="Theme.DuaTracker" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch</item>
+        <item name="android:windowSplashScreenBackground">@color/launch</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

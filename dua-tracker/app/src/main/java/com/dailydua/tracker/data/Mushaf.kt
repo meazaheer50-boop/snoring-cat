@@ -1,8 +1,8 @@
 package com.dailydua.tracker.data
 
 /**
- * A surah shown as printed mushaf pages. Plain edition: assets/mushaf/<id>/1.png ... ([pages], 0 if none).
- * Ornate edition: assets/mushaf/<id>/b/1.jpg ... ([pagesB], 0 if none).
+ * A surah shown as printed mushaf pages. Images: assets/mushaf/<id>/1.png ... ([pages] of them),
+ * made with tools/mushaf_pages.py so every surah has the same frame and lines.
  */
 data class MushafSurah(
     val id: String,
@@ -19,12 +19,11 @@ data class MushafSurah(
     val whenToRead: String,
     val benefits: List<String>,
     val benefitNote: String,
-    val pagesB: Int = 0,
 )
 
 object Mushaf {
     val all = listOf(
-        MushafSurah("mulk", "سُورَةُ المُلْك", "Surah Al-Mulk", "The Sovereignty", 67, 30, 4, "mulk", juz = 29, pagesB = 3,
+        MushafSurah("mulk", "سُورَةُ المُلْك", "Surah Al-Mulk", "The Sovereignty", 67, 30, 4, "mulk", juz = 29,
             whenToRead = "Before sleeping",
             benefits = listOf(
                 "The Prophet ﷺ said a surah of thirty verses intercedes for its reader until he is forgiven: Tabarakalladhi bi-yadihil-mulk. (Abu Dawud 1400, Tirmidhi 2891)",
@@ -33,7 +32,7 @@ object Mushaf {
             ),
             benefitNote = "The first two are in the collections above. The grave-protection report is graded hasan by some scholars; ask a scholar if you want the exact grading.",
         ),
-        MushafSurah("waqiah", "سُورَةُ الوَاقِعَة", "Surah Al-Waqi’ah", "The Inevitable", 56, 96, 6, "waqiah", juz = 27, pagesB = 3,
+        MushafSurah("waqiah", "سُورَةُ الوَاقِعَة", "Surah Al-Waqi’ah", "The Inevitable", 56, 96, 6, "waqiah", juz = 27,
             whenToRead = "After Maghrib",
             benefits = listOf(
                 "Ibn Mas'ud reported the Prophet ﷺ said: whoever reads Surah al-Waqi'ah every night will never be afflicted by poverty. (Bayhaqi, Shu'ab al-Iman)",
@@ -42,7 +41,7 @@ object Mushaf {
             ),
             benefitNote = "Scholars generally grade the first report as weak (da'if), and reading it after Maghrib is a custom, not a sound hadith. Read it for the Quran's sake and ask Allah for provision in du'a.",
         ),
-        MushafSurah("kahf", "سُورَةُ الكَهْف", "Surah Al-Kahf", "The Cave", 18, 110, 0, "kahf", juz = 15, pagesB = 12,
+        MushafSurah("kahf", "سُورَةُ الكَهْف", "Surah Al-Kahf", "The Cave", 18, 110, 16, "kahf", juz = 15,
             whenToRead = "On Friday",
             benefits = listOf(
                 "Abu Sa'id al-Khudri reported that the Prophet ﷺ said: whoever reads Surah al-Kahf on Friday, a light will shine for him between the two Fridays. (Bayhaqi, al-Hakim)",
@@ -51,7 +50,7 @@ object Mushaf {
             ),
             benefitNote = "The Dajjal report is in Sahih Muslim. The Friday report is graded authentic by a number of scholars and weaker by others; ask a scholar if you want the exact grading.",
         ),
-        MushafSurah("yasin", "سُورَةُ يس", "Surah Ya-Sin", "Ya-Sin", 36, 83, 0, "yasin", juz = 22, pagesB = 6,
+        MushafSurah("yasin", "سُورَةُ يس", "Surah Ya-Sin", "Ya-Sin", 36, 83, 8, "yasin", juz = 22,
             whenToRead = "Any time",
             benefits = listOf(
                 "It is reported that the Prophet ﷺ said: everything has a heart, and the heart of the Quran is Ya-Sin. (Tirmidhi 2887)",
@@ -60,7 +59,7 @@ object Mushaf {
             ),
             benefitNote = "Scholars grade the \"heart of the Quran\" report as weak (da'if), and most reports about special rewards for Ya-Sin are weak too. Read it for its message and ask a scholar before treating any reward as certain.",
         ),
-        MushafSurah("rahman", "سُورَةُ الرَّحْمَٰن", "Surah Ar-Rahman", "The Most Merciful", 55, 78, 0, "rahman", juz = 27, pagesB = 4,
+        MushafSurah("rahman", "سُورَةُ الرَّحْمَٰن", "Surah Ar-Rahman", "The Most Merciful", 55, 78, 5, "rahman", juz = 27,
             whenToRead = "Any time",
             benefits = listOf(
                 "Jabir reported that the Prophet ﷺ recited this surah to his companions and said the jinn answered it better than they had: each time he reached \"Which of the favours of your Lord would you deny?\" they said \"We deny none of Your favours, our Lord.\" (Tirmidhi 3291)",
@@ -68,7 +67,7 @@ object Mushaf {
             ),
             benefitNote = "The Tirmidhi report is graded hasan by a number of scholars. The title \"bride of the Quran\" comes from a weak report, so it is not used here.",
         ),
-        MushafSurah("dhuha", "سُورَةُ الضُّحَىٰ", "Surah Ad-Dhuha", "The Morning Brightness", 93, 11, 0, "dhuha", juz = 30, pagesB = 1,
+        MushafSurah("dhuha", "سُورَةُ الضُّحَىٰ", "Surah Ad-Dhuha", "The Morning Brightness", 93, 11, 1, "dhuha", juz = 30,
             whenToRead = "Any time",
             benefits = listOf(
                 "It was revealed to reassure the Prophet ﷺ after a pause in revelation: your Lord has not forsaken you. (Bukhari 4950, Muslim 1797)",
@@ -77,7 +76,7 @@ object Mushaf {
             ),
             benefitNote = "No special reward is reported for this surah. It is read for comfort in hardship.",
         ),
-        MushafSurah("ikhlas", "سُورَةُ الإِخْلَاص", "Surah Al-Ikhlas", "Sincerity", 112, 4, 0, "ikhlas", juz = 30, pagesB = 1,
+        MushafSurah("ikhlas", "سُورَةُ الإِخْلَاص", "Surah Al-Ikhlas", "Sincerity", 112, 4, 1, "ikhlas", juz = 30,
             whenToRead = "Morning, evening and before sleep",
             benefits = listOf(
                 "The Prophet ﷺ said Qul huwa Allahu ahad is equal to a third of the Quran. (Bukhari 5013, Muslim 811)",
@@ -86,7 +85,7 @@ object Mushaf {
             ),
             benefitNote = "The first two are in the collections above. The morning and evening report is graded hasan by a number of scholars.",
         ),
-        MushafSurah("nas", "سُورَةُ النَّاس", "Surah An-Nas", "Mankind", 114, 6, 0, "nas", juz = 30, pagesB = 1,
+        MushafSurah("nas", "سُورَةُ النَّاس", "Surah An-Nas", "Mankind", 114, 6, 1, "nas", juz = 30,
             whenToRead = "Morning, evening and before sleep",
             benefits = listOf(
                 "The Prophet ﷺ said that no one has sought refuge with anything like al-Falaq and an-Nas. (Sahih Muslim 814)",

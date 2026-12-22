@@ -210,8 +210,6 @@ class ScreenTour {
             shot("12_mushaf_page2", 1500)
             rule.onRoot().performTouchInput { swipeRight(startX = width * 0.3f, endX = width * 0.75f) }
             shot("12b_mushaf_page3", 1500)
-            rule.onNodeWithTag("editionToggle").performClick()
-            shot("12c_mushaf_ornate", 2000)
             rule.onNodeWithTag("toneToggle").performClick()
             shot("12d_tone_next", 900)
             rule.onNodeWithTag("toneToggle").performClick()
@@ -230,7 +228,7 @@ class ScreenTour {
             rule.onNodeWithText("Surahs").performClick()
             shot("13c2_fav_surahs", 1000)
             tab("Quran")
-            // A surah that only has the ornate edition.
+            // A surah whose pages are set by tools/mushaf_pages.py.
             scrollTo("Surah Al-Kahf")
             rule.onAllNodesWithText("Surah Al-Kahf").onFirst().performClick()
             shot("13d_kahf_text", 1500)
