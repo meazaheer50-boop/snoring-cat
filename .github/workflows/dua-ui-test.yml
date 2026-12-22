@@ -53,6 +53,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
           working-directory: dua-tracker
           script: |
+            adb root && sleep 3 && adb wait-for-device || true
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell settings put global hide_error_dialogs 1 || true
