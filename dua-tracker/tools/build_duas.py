@@ -17,7 +17,7 @@ books = {}
 def cut(book, no, first, last):
     if book == "hisn" and book not in books:  # Hisnul Muslim: github.com/wafaaelmaandy/Hisn-Muslim-Json
         d = json.load(open(f"{SRC}/Hisn-Muslim-Json/husn_en.json", encoding="utf-8-sig"))["English"]
-        books[book] = [{"hadithnumber": t["ID"], "text": t["ARABIC_TEXT"]} for s in d for t in s["TEXT"]]
+        books[book] = [{"hadithnumber": t["ID"], "text": t.get("ARABIC_TEXT", "")} for s in d for t in s["TEXT"]]
     if book not in books: books[book] = json.load(open(f"{SRC}/ara-{book}.json", encoding="utf-8"))["hadiths"]
     for h in books[book]:
         if str(h.get("arabicnumber") or h["hadithnumber"]) != str(no): continue
