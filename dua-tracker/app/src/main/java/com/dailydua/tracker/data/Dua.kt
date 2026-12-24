@@ -38,30 +38,35 @@ object SampleDuas {
             arabic = "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ",
             transliteration = "Alhamdu lillahil-ladhi ahyana ba’da ma amatana wa ilayhin-nushur",
             translation = "All praise is for Allah who gave us life after causing us to die, and to Him is the return.",
+            source = "Bukhari 6312.",
         ),
         Dua(
             id = "leaving", title = "Leaving the house", tag = "Bismillah, tawakkaltu ʿala-llah", time = TimeOfDay.MORNING,
             arabic = "بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
             transliteration = "Bismillah, tawakkaltu ’alallah, la hawla wa la quwwata illa billah",
             translation = "In the name of Allah, I place my trust in Allah. There is no might and no power except with Allah.",
+            source = "Abu Dawud 5095, Tirmidhi 3426.",
         ),
         Dua(
             id = "before-eating", title = "Before eating", tag = "Bismillah", time = TimeOfDay.MORNING,
             arabic = "بِسْمِ اللَّهِ",
             transliteration = "Bismillah",
             translation = "In the name of Allah.",
+            source = "“Say the name of Allah, eat with your right hand and eat from what is near you.” Bukhari 5376.",
         ),
         Dua(
             id = "after-eating", title = "After eating", tag = "Alhamdulillah", time = TimeOfDay.EVENING,
             arabic = "الْحَمْدُ لِلَّهِ",
             transliteration = "Alhamdulillah",
             translation = "All praise is for Allah.",
+            source = "Allah is pleased with a servant who eats or drinks and praises Him for it. Muslim 2734.",
         ),
         Dua(
             id = "sleep", title = "Before sleeping", tag = "Bismika-llahumma amutu wa ahya", time = TimeOfDay.EVENING,
             arabic = "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
             transliteration = "Bismika Allahumma amutu wa ahya",
             translation = "In Your name, O Allah, I die and I live.",
+            source = "Bukhari 6324.",
         ),
         Dua(
             id = "qunoot", title = "Dua al-Qunoot", tag = "Mishary Al-Afasy · 11 min", time = TimeOfDay.ANYTIME,
@@ -146,5 +151,5 @@ object SampleDuas {
             category = "Janazah prayer",
             source = "Al-Fatiha is from the Uthmani text. The salawat and the duas after the third takbir follow well-known narrations (Bukhari 3370, Muslim 963). Scholars differ on some details, so follow your local imam.",
         ),
-    ) + Adhkar.all + MoreDuas.all
+    ) + Adhkar.all + LifeDuas.all + MoreDuas.all
 }

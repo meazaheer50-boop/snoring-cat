@@ -2,8 +2,8 @@ package com.dailydua.tracker.data
 
 /**
  * Adhkar recited at set times, after prayer and in everyday moments. Quran passages: Tanzil
- * Uthmani text with the Saheeh International translation. Hadith wording: the common narrations,
- * with references in each source note. [Dua.repeat] is how many times each is said.
+ * Uthmani text with the Saheeh International translation. Hadith wording: checked against the
+ * collections named, with references in each source note. [Dua.repeat] is how many times each is said.
  */
 object Adhkar {
     val all = listOf(
@@ -41,7 +41,7 @@ object Adhkar {
             arabic = "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
             transliteration = "Allahumma antas-salamu wa minkas-salamu tabarakta ya dhal-jalali wal-ikram",
             translation = "O Allah, You are Peace and from You comes peace. Blessed are You, O Owner of majesty and honour.",
-            source = "Said after the three istighfar. Muslim 591."),
+            source = "Said after the three istighfar. Muslim 591 and 592, Abu Dawud 1512."),
         Dua(id = "tasbih-33", title = "SubhanAllah", tag = "Glory be to Allah · ×33", time = TimeOfDay.ANYTIME, category = "After every prayer", repeat = 33,
             arabic = "سُبْحَانَ اللَّهِ",
             transliteration = "SubhanAllah",
@@ -88,9 +88,9 @@ object Adhkar {
             translation = "O Allah, I ask You of Your bounty.",
             source = "Muslim 713."),
         Dua(id = "dressing", title = "Putting on clothes", tag = "Alhamdu lillahil-ladhi kasani", time = TimeOfDay.ANYTIME, category = "Everyday moments", repeat = 1,
-            arabic = "الْحَمْدُ لِلَّهِ الَّذِي كَسَانِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ",
-            transliteration = "Alhamdu lillahil-ladhi kasani hadha wa razaqanihi min ghayri hawlin minni wa la quwwah",
-            translation = "All praise is for Allah who clothed me with this and provided it for me without any might or power from me.",
+            arabic = "الْحَمْدُ لِلَّهِ الَّذِي كَسَانِي هَذَا الثَّوْبَ وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ",
+            transliteration = "Alhamdu lillahil-ladhi kasani hadhath-thawba wa razaqanihi min ghayri hawlin minni wa la quwwah",
+            translation = "All praise is for Allah who clothed me with this garment and provided it for me without any might or power from me.",
             source = "Abu Dawud 4023, graded hasan by a number of scholars."),
         Dua(id = "sneezing", title = "When someone sneezes", tag = "Alhamdulillah · Yarhamukallah", time = TimeOfDay.ANYTIME, category = "Everyday moments", repeat = 1,
             arabic = "الْحَمْدُ لِلَّهِ\n\nيَرْحَمُكَ اللَّهُ\n\nيَهْدِيكُمُ اللَّهُ وَيُصْلِحُ بَالَكُمْ",

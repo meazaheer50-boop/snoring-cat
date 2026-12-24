@@ -193,6 +193,25 @@ class ScreenTour {
             rule.onNodeWithContentDescription("Clear search").performClick()
             rule.waitForIdle()
         }
+        step("topics") {
+            shot("06e_topics", 900)
+            for ((topic, dua) in listOf("Adhan, wudu & prayer" to "Tashahhud", "Rain, wind & storms" to "When you hear thunder",
+                "Illness & loss" to "When you feel pain", "Ramadan" to "Laylatul Qadr", "Success & guidance" to "Istikhara, for a decision")) {
+                rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("topics"))
+                rule.onAllNodesWithText(topic).onFirst().performScrollTo().performClick()
+                rule.waitForIdle()
+                shot("06f_" + topic.take(4).trim().lowercase(), 700)
+                scrollTo(dua)
+                rule.onNodeWithText(dua).performClick()
+                rule.waitForIdle()
+                shot("06g_" + topic.take(4).trim().lowercase(), 1200)
+                rule.onNodeWithText("Close").performClick()
+                rule.waitForIdle()
+            }
+            rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("topics"))
+            rule.onNodeWithText("All").performScrollTo().performClick()
+            rule.waitForIdle()
+        }
         step("recitation") {
             scrollTo("Dua al-Qunoot")
             rule.onNodeWithText("Dua al-Qunoot").performClick()

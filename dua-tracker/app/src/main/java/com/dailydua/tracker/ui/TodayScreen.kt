@@ -22,6 +22,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +66,8 @@ fun TodayScreen(ui: UiState, onOpen: (Dua) -> Unit, onFavorite: (String) -> Unit
     val open: (Dua) -> Unit = { focus.clearFocus(); onOpen(it) }
     val all = SampleDuas.all
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    // Null shows every topic.
+    var topic by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val q = query.trim()
     val results = if (q.isEmpty()) emptyList() else all.filter { d ->
         listOf(d.title, d.tag, d.translation, d.transliteration, d.category.orEmpty()).any { it.contains(q, ignoreCase = true) }
@@ -85,6 +89,9 @@ fun TodayScreen(ui: UiState, onOpen: (Dua) -> Unit, onFavorite: (String) -> Unit
             StaggeredEntrance(index = 1) { Hero(doneCount, daily.size) }
         }
         item(key = "search") { SearchField(query) { query = it } }
+        if (q.isEmpty()) {
+            item(key = "topics") { TopicChips(listOf(DAY) + groups.keys, topic) { topic = it } }
+        }
         if (q.isNotEmpty()) {
             if (results.isEmpty()) {
                 item(key = "no-results") {
@@ -99,9 +106,26 @@ fun TodayScreen(ui: UiState, onOpen: (Dua) -> Unit, onFavorite: (String) -> Unit
                 daySection("Results", results, ui, open, onFavorite)
             }
         } else {
-            daySection("Through the day", daily, ui, open, onFavorite)
-            groups.forEach { (title, list) -> daySection(title, list, ui, open, onFavorite) }
+            if (topic == null || topic == DAY) daySection(DAY, daily, ui, open, onFavorite)
+            groups.forEach { (title, list) -> if (topic == null || topic == title) daySection(title, list, ui, open, onFavorite) }
         }
+    }
+}
+
+private const val DAY = "Through the day"
+
+/** One tap shows a single topic, so nobody has to scroll through the whole library. */
+@Composable
+private fun TopicChips(topics: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .testTag("topics"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Pill("All", filled = selected == null) { onSelect(null) }
+        topics.forEach { t -> Pill(t, filled = selected == t) { onSelect(if (selected == t) null else t) } }
     }
 }
 
