@@ -1,6 +1,6 @@
 package com.dailydua.tracker.data
 
-/** Janazah prayer, step by step. 3rd takbir duas follow the image the user sent. Al-Fatiha from Tanzil. Others written from memory, please check. */
+/** Janazah prayer, step by step. 3rd takbir duas follow the image the user sent. Al-Fatiha from Tanzil. The salawat and the duas for the deceased were checked against Bukhari 3370, Ibn Majah 1498 and Muslim 963. */
 object JanazahData {
     val lines = listOf(
         DuaLine(0L, "", "Make the intention in your heart to pray the funeral prayer for this person, for the sake of Allah. Stand facing the qiblah behind the imam. The prayer has four takbirs, all said standing. There is no bowing or prostration.", heading = "Before you begin"),

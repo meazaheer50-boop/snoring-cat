@@ -143,13 +143,13 @@ object SampleDuas {
             lines = NamesData.lines,
             audioAsset = "names99.m4a",
             category = "Listen and follow along",
-            source = "Names and meanings follow the common list; some lists differ slightly in order and wording. Each name lights up as it is recited.",
+            source = "The names follow the list in Tirmidhi 3507, plus Al-Ahad as recited. Scholars differ on whether that list is part of the hadith. Each name lights up as it is recited.",
         ),
         Dua(
             id = "janazah", title = "Janazah prayer guide", tag = "4 takbirs · what to recite", time = TimeOfDay.ANYTIME,
             lines = JanazahData.lines,
             category = "Janazah prayer",
-            source = "Al-Fatiha is from the Uthmani text. The salawat and the duas after the third takbir follow well-known narrations (Bukhari 3370, Muslim 963). Scholars differ on some details, so follow your local imam.",
+            source = "Al-Fatiha is from the Uthmani text. The salawat and the duas after the third takbir follow well-known narrations (Bukhari 3370, Ibn Majah 1498, Muslim 963). Scholars differ on some details, so follow your local imam.",
         ),
     ) + Adhkar.all + LifeDuas.all + MoreDuas.all
 }
