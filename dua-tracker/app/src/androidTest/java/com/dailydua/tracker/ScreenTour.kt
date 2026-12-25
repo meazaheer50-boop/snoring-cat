@@ -186,11 +186,28 @@ class ScreenTour {
             val bar = res.getDimensionPixelSize(res.getIdentifier("status_bar_height", "dimen", "android"))
             val top = rule.onNodeWithTag("sheetHandle").fetchSemanticsNode().boundsInWindow.top
             check(top >= bar) { "Sheet is under the status bar: $top < $bar" }
+            // The sheet says there is more text, a tap moves on, and the hint goes away at the end.
+            fun more() = rule.onAllNodesWithTag("moreBelow").fetchSemanticsNodes().isNotEmpty()
+            check(more()) { "No sign that the dua continues" }
+            var taps = 0
+            while (more() && taps < 12) {
+                rule.onNodeWithTag("moreBelow").performClick()
+                rule.waitForIdle()
+                if (++taps == 1) shot("06d2_ayat_kursi_scrolled", 600)
+            }
+            check(!more()) { "The scroll hint never reaches the end" }
+            shot("06d3_ayat_kursi_end", 600)
             rule.onNodeWithText("Close").performClick()
             rule.waitForIdle()
             check(rule.onAllNodesWithText("Close").fetchSemanticsNodes().isEmpty()) { "Close did not close the sheet" }
             shell("wm size reset")
             Thread.sleep(2500)
+            scrollTo("The three Quls")
+            rule.onAllNodesWithText("The three Quls").onFirst().performClick()
+            rule.waitForIdle()
+            shot("06d4_three_quls", 1200)
+            rule.onNodeWithText("Close").performClick()
+            rule.waitForIdle()
         }
         step("search") {
             rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("search"))

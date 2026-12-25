@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,6 +39,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import com.dailydua.tracker.data.Dua
 import com.dailydua.tracker.data.Settings
 import com.dailydua.tracker.ui.theme.DuaType
@@ -123,17 +136,22 @@ fun DuaSheet(
             // Frosted glass verse card. It takes only the room the rest leaves, so the buttons always show.
             Box(Modifier.weight(1f, fill = false)) {
             StaggeredEntrance(index = 1) {
-                Column(
+                val scroll = rememberScrollState()
+                Box(
                     Modifier
                         .fillMaxWidth()
                         .glassSurface(
                             shape = RoundedCornerShape(22.dp),
                             variant = if (done) GlassVariant.SOFT_EMERALD else GlassVariant.FROST,
                         )
-                        .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
+                        .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+                ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
                         // Long duas scroll inside the card so the buttons stay on screen.
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(rememberScrollState())
+                        .fadeWhereMore(scroll)
+                        .verticalScroll(scroll)
                         .padding(20.dp),
                 ) {
                     Text(
@@ -156,6 +174,12 @@ fun DuaSheet(
                         Spacer(Modifier.height(10.dp))
                         Text(dua.translation, style = DuaType.body, color = c.ink)
                     }
+                    dua.source?.let {
+                        Spacer(Modifier.height(14.dp))
+                        Text(it, style = DuaType.caption, color = c.inkMuted)
+                    }
+                }
+                MoreBelow(scroll, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
                 }
             }
             }
@@ -171,22 +195,19 @@ fun DuaSheet(
                 TapCounter(dua.id, dua.title, settings.tasbihTarget, canRestart = true)
             }
 
-            dua.source?.let {
-                Spacer(Modifier.height(10.dp))
-                Text(it, style = DuaType.caption, color = c.inkMuted, modifier = Modifier.padding(horizontal = 4.dp))
-            }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             StaggeredEntrance(index = 2) {
-                Column {
+                // Side by side, so the dua gets the room a second row of buttons would take.
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton("Close", onClick = onDismiss, modifier = Modifier.weight(1f))
                     PrimaryButton(
+                        modifier = Modifier.weight(1.6f),
                         text = if (done) "Mark as not done" else "Mark as done",
                         onClick = {
                             onToggleDone()
                             onDismiss()
                         },
                     )
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton("Close", onClick = onDismiss)
                 }
             }
         }
@@ -194,6 +215,61 @@ fun DuaSheet(
 }
 
 
+
+/** True while there is text left to scroll to; false until the height is known. */
+private fun androidx.compose.foundation.ScrollState.hasMore() = maxValue != Int.MAX_VALUE && maxValue - value > 8
+
+/** Fades the text out at an edge that hides more of it. */
+private fun Modifier.fadeWhereMore(scroll: androidx.compose.foundation.ScrollState): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        if (scroll.value > 8) {
+            val h = 28.dp.toPx()
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = h),
+                size = Size(size.width, h),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        if (scroll.hasMore()) {
+            val h = 84.dp.toPx().coerceAtMost(size.height / 2)
+            val top = size.height - h
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = top, endY = size.height - 12.dp.toPx()),
+                topLeft = Offset(0f, top),
+                size = Size(size.width, h),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
+
+/** Says that the dua continues; a tap scrolls to the next part. It goes away at the end of the text. */
+@Composable
+private fun MoreBelow(scroll: androidx.compose.foundation.ScrollState, modifier: Modifier = Modifier) {
+    val c = Tokens.colors
+    val scope = rememberCoroutineScope()
+    val more by remember(scroll) { derivedStateOf { scroll.hasMore() } }
+    if (!more) return
+    Row(
+        modifier
+            .testTag("moreBelow")
+            .clip(CircleShape)
+            .background(c.brand)
+            .bounceClick(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Scroll down") {
+                scope.launch { scroll.animateScrollTo(scroll.value + (scroll.viewportSize * 0.7f).toInt()) }
+            }
+            .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "Scroll for more",
+            style = DuaType.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            color = c.onBrand,
+        )
+        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = c.onBrand, modifier = Modifier.size(20.dp))
+    }
+}
 
 /**
  * Counts recitations: tap the ring, or press volume down, for each one. A light tick on every tap, a firmer
