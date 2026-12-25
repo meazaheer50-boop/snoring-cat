@@ -6,6 +6,13 @@ package com.dailydua.tracker.data
  * collections named, with references in each source note. [Dua.repeat] is how many times each is said.
  */
 object Adhkar {
+    /** The free counter: any zikr, with a target the user picks in the sheet. Its count survives closing the app. */
+    const val TASBIH = "tasbih"
+    val tasbih = Dua(id = TASBIH, title = "Tasbih counter", tag = "Any zikr \u00b7 your own target", time = TimeOfDay.ANYTIME, category = "Count your zikr",
+        arabic = "يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱذۡكُرُواْ ٱللَّهَ ذِكۡرࣰا كَثِيرࣰا",
+        translation = "O you who have believed, remember Allah with much remembrance",
+        source = "Quran 33:41. Choose your target below, then count any zikr you like.")
+
     val all = listOf(
         Dua(id = "quls-3x", title = "The three Quls", tag = "Al-Ikhlas, Al-Falaq, An-Nas · ×3 each", time = TimeOfDay.ANYTIME, category = "Morning & evening adhkar", repeat = 3,
             arabic = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ\nقُلۡ هُوَ ٱللَّهُ أَحَدٌ ٱللَّهُ ٱلصَّمَدُ لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ\n\nبِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ\nقُلۡ أَعُوذُ بِرَبِّ ٱلۡفَلَقِ مِن شَرِّ مَا خَلَقَ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ وَمِن شَرِّ ٱلنَّفَّـٰثَٰتِ فِي ٱلۡعُقَدِ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ\n\nبِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ\nقُلۡ أَعُوذُ بِرَبِّ ٱلنَّاسِ مَلِكِ ٱلنَّاسِ إِلَٰهِ ٱلنَّاسِ مِن شَرِّ ٱلۡوَسۡوَاسِ ٱلۡخَنَّاسِ ٱلَّذِي يُوَسۡوِسُ فِي صُدُورِ ٱلنَّاسِ مِنَ ٱلۡجِنَّةِ وَٱلنَّاسِ",

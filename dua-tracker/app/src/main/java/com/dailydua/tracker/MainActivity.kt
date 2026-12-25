@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.dailydua.tracker.playback.ZikrCounter.restore(this)
         enableEdgeToEdge()
         PlayerHub.init(this)
         requestHighRefreshRate()

@@ -88,6 +88,7 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowTranslation(on: Boolean) = viewModelScope.launch { repo.setShowTranslation(on) }
     fun setKeepScreenOn(on: Boolean) = viewModelScope.launch { repo.setKeepScreenOn(on) }
     fun setHijriAdjust(days: Int) = viewModelScope.launch { repo.setHijriAdjust(days) }
+    fun setTasbihTarget(n: Int) = viewModelScope.launch { repo.setTasbihTarget(n) }
     fun setSalamIntro(on: Boolean) = viewModelScope.launch { repo.setSalamIntro(on) }
     fun setDesign(id: String) = viewModelScope.launch { repo.setDesign(id) }
     fun setPagesMode(on: Boolean) = viewModelScope.launch { repo.setPagesMode(on) }

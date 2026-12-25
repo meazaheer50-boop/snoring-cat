@@ -52,6 +52,7 @@ fun DuaSheet(
     onToggleFavorite: () -> Unit,
     onReminder: () -> Unit,
     onSize: (Int) -> Unit,
+    onTasbihTarget: (Int) -> Unit,
     onToggleDone: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -148,6 +149,12 @@ fun DuaSheet(
                 Spacer(Modifier.height(14.dp))
                 TapCounter(dua.id, dua.title, dua.repeat)
             }
+            if (dua.id == com.dailydua.tracker.data.Adhkar.TASBIH) {
+                Spacer(Modifier.height(14.dp))
+                TargetPicker(settings.tasbihTarget, onTasbihTarget)
+                Spacer(Modifier.height(10.dp))
+                TapCounter(dua.id, dua.title, settings.tasbihTarget, canRestart = true)
+            }
 
             dua.source?.let {
                 Spacer(Modifier.height(10.dp))
@@ -178,7 +185,7 @@ fun DuaSheet(
  * one when the count is complete; tap again after that to start over.
  */
 @Composable
-private fun TapCounter(id: String, title: String, total: Int) {
+private fun TapCounter(id: String, title: String, total: Int, canRestart: Boolean = false) {
     val c = Tokens.colors
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val count = com.dailydua.tracker.playback.ZikrCounter.count(id)
@@ -234,9 +241,62 @@ private fun TapCounter(id: String, title: String, total: Int) {
                 color = c.inkMuted,
             )
         }
+        if (canRestart && count > 0 && !complete) {
+            Text(
+                "Reset",
+                style = DuaType.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                color = c.brand,
+                modifier = Modifier
+                    .testTag("tasbihReset")
+                    .clip(CircleShape)
+                    .bounceClick(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Start again from zero") {
+                        com.dailydua.tracker.playback.ZikrCounter.reset(id)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 16.dp),
+            )
+        }
     }
 }
 
+private val targets = listOf(33, 100, 300, 1000)
+
+/** Common targets, or any number the user types. */
+@Composable
+private fun TargetPicker(target: Int, onTarget: (Int) -> Unit) {
+    val c = Tokens.colors
+    var typing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val own = target !in targets
+    Segmented(
+        options = targets.map { "$it" } + if (own) "$target" else "Other",
+        selected = if (own) targets.size else targets.indexOf(target),
+        onSelect = { if (it < targets.size) onTarget(targets[it]) else typing = true },
+    )
+    if (typing) {
+        var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(if (own) "$target" else "") }
+        val number = text.toIntOrNull()?.takeIf { it in 1..100_000 }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { typing = false },
+            containerColor = c.surface200,
+            title = { Text("How many times?", style = DuaType.title, color = c.ink) },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = text,
+                    onValueChange = { new -> text = new.filter { it in '0'..'9' }.take(6) },
+                    singleLine = true,
+                    label = { Text("1 to 100000") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    modifier = Modifier.testTag("tasbihTarget"),
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { number?.let(onTarget); typing = false }, enabled = number != null) {
+                    Text("Set target")
+                }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { typing = false }) { Text("Cancel") } },
+        )
+    }
+}
 
 private fun Modifier.androidx_drawRing(progress: Float, color: Color, track: Color) = this.drawBehind {
     val stroke = 6.dp.toPx()
@@ -256,7 +316,7 @@ private fun Modifier.androidx_drawRing(progress: Float, color: Color, track: Col
 private fun ScreenOffCounting(id: String, title: String, total: Int) {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    androidx.compose.runtime.DisposableEffect(id, lifecycle) {
+    androidx.compose.runtime.DisposableEffect(id, total, lifecycle) {
         val counter = com.dailydua.tracker.playback.ZikrCounter
         if (counter.count(id) >= total) counter.reset(id)
         val power = context.getSystemService(android.os.PowerManager::class.java)

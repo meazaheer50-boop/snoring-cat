@@ -346,6 +346,7 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
                     onToggleFavorite = { vm.toggleFavorite(sheetDua.id) },
                     onReminder = { reminderFor = sheetDua },
                     onSize = { vm.adjustArabicSize(it) },
+                    onTasbihTarget = { vm.setTasbihTarget(it) },
                     onToggleDone = { vm.toggleDone(sheetDua.id) },
                     onDismiss = { openId = null },
                 )

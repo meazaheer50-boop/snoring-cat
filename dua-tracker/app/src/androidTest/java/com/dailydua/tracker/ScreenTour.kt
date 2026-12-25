@@ -194,6 +194,29 @@ class ScreenTour {
             rule.onNodeWithContentDescription("Clear search").performClick()
             rule.waitForIdle()
         }
+        step("tasbih") {
+            scrollTo("Tasbih counter")
+            rule.onNodeWithText("Tasbih counter").performClick()
+            rule.waitForIdle()
+            repeat(3) { rule.onNodeWithTag("tapCounter").performClick() }
+            shot("06h_tasbih", 900)
+            rule.onNodeWithText("Other").performClick()
+            rule.onNodeWithTag("tasbihTarget").performTextInput("70")
+            shot("06i_tasbih_own_target", 900)
+            rule.onNodeWithText("Set target").performClick()
+            rule.waitUntil(5000) { rule.onAllNodesWithText("3 of 70").fetchSemanticsNodes().isNotEmpty() }
+            // The count is still there after closing the sheet.
+            rule.onNodeWithText("Close").performClick()
+            rule.waitForIdle()
+            rule.onNodeWithText("Tasbih counter").performClick()
+            rule.waitUntil(5000) { rule.onAllNodesWithText("3 of 70").fetchSemanticsNodes().isNotEmpty() }
+            check(inst.targetContext.getSharedPreferences("zikr", 0).getInt("tasbih", 0) == 3) { "Tasbih count was not saved" }
+            shot("06j_tasbih_70", 900)
+            rule.onNodeWithTag("tasbihReset").performClick()
+            rule.waitUntil(5000) { rule.onAllNodesWithText("0 of 70").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithText("Close").performClick()
+            rule.waitForIdle()
+        }
         step("topics") {
             shot("06e_topics", 900)
             for ((topic, dua) in listOf("Adhan, wudu & prayer" to "Tashahhud", "Rain, wind & storms" to "When you hear thunder",

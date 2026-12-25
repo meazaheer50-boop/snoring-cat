@@ -28,19 +28,34 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.dailydua.tracker.MainActivity
+import com.dailydua.tracker.data.Adhkar.TASBIH
 
 /** Counts for the zikr being recited, shared by the sheet and the screen-off counter. */
 object ZikrCounter {
     private val counts = mutableStateMapOf<String, Int>()
 
     fun count(id: String) = counts[id] ?: 0
-    fun reset(id: String) { counts.remove(id) }
+    fun reset(id: String) { counts.remove(id); keep(id) }
+
+    private var saved: android.content.SharedPreferences? = null
+
+    /** Brings back the free tasbih count, so a long count is not lost if the phone closes the app. */
+    fun restore(context: Context) {
+        if (saved != null) return
+        saved = context.applicationContext.getSharedPreferences("zikr", Context.MODE_PRIVATE)
+        saved!!.getInt(TASBIH, 0).takeIf { it > 0 }?.let { counts[TASBIH] = it }
+    }
+
+    private fun keep(id: String) {
+        if (id == TASBIH) saved?.edit()?.putInt(TASBIH, count(id))?.apply()
+    }
 
     /** Adds one. Returns false once the total is reached, so extra presses never overrun. */
     fun add(id: String, total: Int): Boolean {
         val n = count(id)
         if (n >= total) return false
         counts[id] = n + 1
+        keep(id)
         return true
     }
 }

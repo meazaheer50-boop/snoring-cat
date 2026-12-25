@@ -151,5 +151,5 @@ object SampleDuas {
             category = "Janazah prayer",
             source = "Al-Fatiha is from the Uthmani text. The salawat and the duas after the third takbir follow well-known narrations (Bukhari 3370, Ibn Majah 1498, Muslim 963). Scholars differ on some details, so follow your local imam.",
         ),
-    ) + Adhkar.all + LifeDuas.all + MoreDuas.all
+    ) + Adhkar.tasbih + Adhkar.all + LifeDuas.all + MoreDuas.all
 }
