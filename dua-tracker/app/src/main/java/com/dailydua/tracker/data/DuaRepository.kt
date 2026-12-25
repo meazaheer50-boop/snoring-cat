@@ -152,6 +152,15 @@ class DuaRepository(private val context: Context) {
         context.store.edit { it[pageKey(id)] = page; it[pageCleanKey(id)] = clean }
     }
 
+    private fun verseKey(id: String) = intPreferencesKey("verse_$id")
+
+    /** Where the text view was left in each surah, as a verse index from 0. It holds at any text size. */
+    val lastVerses: Flow<Map<String, Int>> = context.store.data.map { p ->
+        Mushaf.all.associate { it.id to (p[verseKey(it.id)] ?: 0) }
+    }
+
+    suspend fun setLastVerse(id: String, verse: Int) { context.store.edit { it[verseKey(id)] = verse } }
+
     suspend fun setPlaylist(ids: List<String>) { context.store.edit { it[playlistKey] = ids.joinToString(",") } }
 
     /** True until the app has run once on this install (a restored cloud backup counts as already started). */

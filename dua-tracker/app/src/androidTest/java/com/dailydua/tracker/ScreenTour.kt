@@ -1,5 +1,6 @@
 package com.dailydua.tracker
 
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasTestTag
 import android.Manifest
@@ -305,7 +306,28 @@ class ScreenTour {
             rule.onNodeWithTag("pageStyle").performClick()
             shot("13f_kahf_clean", 2000)
             rule.onNodeWithTag("verseToggle").performClick()
+            rule.waitForIdle()
+            // The text view reopens at the verse where reading stopped, in Arabic and with English.
+            fun continueLabel() = rule.onAllNodesWithText("Continue · verse", substring = true).fetchSemanticsNodes().firstOrNull()
+                ?.config?.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") ?: "none"
+            repeat(4) {
+                rule.onNodeWithTag("surahText").performTouchInput { swipeUp() }
+                Thread.sleep(900)
+            }
+            shot("13g_kahf_text_left", 900)
             back()
+            val left = continueLabel()
+            shot("13h_continue_verse", 900)
+            rule.onNodeWithText("Continue · verse", substring = true).performClick()
+            shot("13i_kahf_text_resumed", 1800)
+            rule.onNodeWithTag("englishToggle").performClick()
+            shot("13j_kahf_english_same_verse", 1500)
+            rule.onNodeWithTag("englishToggle").performClick()
+            Thread.sleep(1500)
+            back()
+            val again = continueLabel()
+            android.util.Log.w("ScreenTour", "continue label: $left then $again")
+            check(left != "none" && left == again) { "Reading place moved: $left then $again" }
         }
         step("playlist") {
             tab("Playlist")

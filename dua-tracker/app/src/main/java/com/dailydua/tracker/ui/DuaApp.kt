@@ -259,6 +259,8 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
                         surah = surah,
                         startPage = ui.lastPages[surah.id] ?: 0,
                         onPageChange = { vm.setLastPage(surah.id, it, ui.settings.cleanPages) },
+                        startVerse = ui.lastVerses[surah.id] ?: 0,
+                        onVerseChange = { vm.setLastVerse(surah.id, it) },
                         pagesMode = ui.settings.pagesMode,
                         onPagesMode = { vm.setPagesMode(it) },
                         cleanPages = ui.settings.cleanPages,

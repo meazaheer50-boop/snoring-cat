@@ -104,7 +104,9 @@ import com.dailydua.tracker.playback.PlayerHub
 import com.dailydua.tracker.ui.theme.DuaType
 import com.dailydua.tracker.ui.theme.Tokens
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -133,7 +135,13 @@ fun QuranScreen(ui: UiState, onRead: (MushafSurah) -> Unit, onOpenDua: (String) 
         }
         itemsIndexed(Mushaf.all, key = { _, s -> s.id }) { i, s ->
             StaggeredEntrance(index = 1 + i) {
-                SurahCard(s, ui.lastPages[s.id] ?: 0, s.pages(ui.settings.cleanPages), onRead)
+                val page = ui.lastPages[s.id] ?: 0
+                val verse = ui.lastVerses[s.id] ?: 0
+                val place = when {
+                    ui.settings.pagesMode -> if (page > 0) "page ${page + 1} of ${s.pages(ui.settings.cleanPages)}" else null
+                    else -> if (verse > 0) "verse ${verse + 1} of ${s.verses}" else null
+                }
+                SurahCard(s, place, onRead)
             }
         }
         item(key = "names") {
@@ -215,7 +223,7 @@ private fun BenefitsLabel(open: Boolean) {
 }
 
 @Composable
-private fun SurahCard(s: MushafSurah, lastPage: Int, pages: Int, onRead: (MushafSurah) -> Unit) {
+private fun SurahCard(s: MushafSurah, place: String?, onRead: (MushafSurah) -> Unit) {
     val c = Tokens.colors
     val ps by PlayerHub.state.collectAsStateWithLifecycle()
     val dua = SampleDuas.all.firstOrNull { it.id == s.audioDuaId }
@@ -269,7 +277,7 @@ private fun SurahCard(s: MushafSurah, lastPage: Int, pages: Int, onRead: (Mushaf
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Pill(
-                text = if (lastPage > 0) "Continue · page ${lastPage + 1} of $pages" else "Start reading",
+                text = if (place != null) "Continue · $place" else "Start reading",
                 filled = true,
                 modifier = Modifier.weight(1f),
             ) { onRead(s) }
@@ -324,6 +332,8 @@ fun MushafReader(
     surah: MushafSurah,
     startPage: Int,
     onPageChange: (Int) -> Unit,
+    startVerse: Int,
+    onVerseChange: (Int) -> Unit,
     pagesMode: Boolean,
     onPagesMode: (Boolean) -> Unit,
     cleanPages: Boolean,
@@ -344,7 +354,7 @@ fun MushafReader(
         if (eff >= 1) com.dailydua.tracker.ui.theme.ThemeMode.DARK else com.dailydua.tracker.ui.theme.ThemeMode.LIGHT,
         bg.accentDark, bg.accentLight,
     ) {
-        MushafReaderBody(surah, startPage, onPageChange, pagesMode, onPagesMode, cleanPages, onCleanPages, arabicSize, onSize, favorite, onToggleFavorite, onReminder, onClose, eff) { onTone((eff + 1) % 3) }
+        MushafReaderBody(surah, startPage, onPageChange, startVerse, onVerseChange, pagesMode, onPagesMode, cleanPages, onCleanPages, arabicSize, onSize, favorite, onToggleFavorite, onReminder, onClose, eff) { onTone((eff + 1) % 3) }
     }
 }
 
@@ -354,6 +364,8 @@ private fun MushafReaderBody(
     surah: MushafSurah,
     startPage: Int,
     onPageChange: (Int) -> Unit,
+    startVerse: Int,
+    onVerseChange: (Int) -> Unit,
     pagesMode: Boolean,
     onPagesMode: (Boolean) -> Unit,
     cleanPages: Boolean,
@@ -433,7 +445,7 @@ private fun MushafReaderBody(
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (!pagesMode) {
-                    TextReader(surah, gold, showEnglish, arabicSize, onTap = { if (!fullscreen) chrome = !chrome })
+                    TextReader(surah, startVerse, onVerseChange, gold, showEnglish, arabicSize, onTap = { if (!fullscreen) chrome = !chrome })
                 } else {
                     HorizontalPager(
                         state = pager,
@@ -595,7 +607,7 @@ private fun PageStyleSwitch(clean: Boolean, onChange: (Boolean) -> Unit, modifie
 private fun arabicDigits(n: String) = n.map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("")
 
 @Composable
-private fun TextReader(surah: MushafSurah, gold: Color, showEnglish: Boolean, arabicSize: Int, onTap: () -> Unit) {
+private fun TextReader(surah: MushafSurah, startVerse: Int, onVerseChange: (Int) -> Unit, gold: Color, showEnglish: Boolean, arabicSize: Int, onTap: () -> Unit) {
     val c = Tokens.colors
     val dua = SampleDuas.all.first { it.id == surah.id }
     val numbered = Regex("^(\\d+)\\.\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
@@ -644,9 +656,49 @@ private fun TextReader(surah: MushafSurah, gold: Color, showEnglish: Boolean, ar
             }
         }
     }
+    // Keep the reader's verse when the view opens, the text size changes or the English is switched on.
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val first = if (bismillah != null) 2 else 1 // list items before the verses
+    var place by remember { androidx.compose.runtime.mutableIntStateOf(startVerse.coerceIn(0, maxOf(0, verses.size - 1))) }
+    // The laid-out Arabic with the size it was laid out at, and where each verse starts in it.
+    var laidOut by remember { mutableStateOf<Pair<Int, androidx.compose.ui.text.TextLayoutResult>?>(null) }
+    val starts = remember(surah.id) { IntArray(verses.size) }
+    val saveVerse by androidx.compose.runtime.rememberUpdatedState(onVerseChange)
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(showEnglish, arabicSize) {
+        if (place > 0) {
+            list.scrollToItem(if (showEnglish) first + place else first)
+            if (!showEnglish) {
+                val text = snapshotFlow { laidOut }.first { it?.first == arabicSize }!!.second
+                list.scrollToItem(first, text.getLineTop(text.getLineForOffset(starts[place])).toInt())
+            }
+        } else if (opened) {
+            list.scrollToItem(0)
+        }
+        opened = true
+        snapshotFlow { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }.drop(1).collectLatest { (index, offset) ->
+            kotlinx.coroutines.delay(250)
+            place = when {
+                index < first -> 0
+                showEnglish -> index - first
+                index > first -> verses.size - 1
+                else -> {
+                    val text = laidOut?.second ?: return@collectLatest
+                    val line = text.getLineForVerticalPosition(offset.toFloat())
+                    // The verse that begins on the top line, or else the one running through it.
+                    starts.indexOfFirst { it >= text.getLineStart(line) && it < text.getLineEnd(line) }
+                        .takeIf { it >= 0 } ?: starts.indexOfLast { it <= text.getLineStart(line) }
+                }
+            }.coerceIn(0, maxOf(0, verses.size - 1))
+            // Reaching the end means the surah is finished, so it opens from the start next time.
+            saveVerse(if (list.canScrollForward) place else 0)
+        }
+    }
     LazyColumn(
-        Modifier
+        state = list,
+        modifier = Modifier
             .fillMaxSize()
+            .testTag("surahText")
             .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) },
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -694,7 +746,8 @@ private fun TextReader(surah: MushafSurah, gold: Color, showEnglish: Boolean, ar
         if (!showEnglish) {
             item {
                 val text = buildAnnotatedString {
-                    verses.forEach { (n, ar, _) ->
+                    verses.forEachIndexed { i, (n, ar, _) ->
+                        starts[i] = length
                         append(ar)
                         append("\u00A0")
                         ayahEnd(n, gold)
@@ -703,6 +756,7 @@ private fun TextReader(surah: MushafSurah, gold: Color, showEnglish: Boolean, ar
                 }
                 Text(
                     text,
+                    onTextLayout = { laidOut = arabicSize to it },
                     style = DuaType.arabic(arabicSize).copy(textAlign = TextAlign.Justify, lineHeight = (arabicSize * QURAN_LINE_HEIGHT).sp),
                     color = c.ink,
                     modifier = Modifier.fillMaxWidth(),
