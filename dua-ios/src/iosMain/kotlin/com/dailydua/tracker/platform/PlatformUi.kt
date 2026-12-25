@@ -9,6 +9,9 @@ const val COUNTER_HINT = "Tap the circle for each one. The screen stays on while
 // iPhone backups include the app's saved settings, so there is no backup file to manage.
 const val SAVED_NOTE = "Your reminders, favourites, playlist and settings are saved on this phone. If you use iCloud Backup, they are part of it."
 
+/** Sheets reach the bottom edge, behind the home bar, as iPhone sheets do. */
+const val SHEET_TO_EDGE = true
+
 fun backupNeedsAccess(): Boolean = false
 
 @Composable

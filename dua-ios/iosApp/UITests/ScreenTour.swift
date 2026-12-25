@@ -43,7 +43,9 @@ final class ScreenTour: XCTestCase {
             let up = !e.exists || e.frame.midY > h * 0.5
             let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.7 : 0.35))
             let b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.35 : 0.7))
-            a.press(forDuration: 0.05, thenDragTo: b)
+            // Hold at the end so the list does not glide on and move what is tapped next.
+            a.press(forDuration: 0.05, thenDragTo: b, withVelocity: .fast, thenHoldForDuration: 0.3)
+            Thread.sleep(forTimeInterval: 0.3)
         }
         XCTFail("Could not scroll to: \(text)")
     }
@@ -68,9 +70,12 @@ final class ScreenTour: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         for _ in 0..<5 { tap("tapCounter") }
         shot("05_counter")
-        XCTAssertTrue(find("5 of 33").exists, "The counter did not count")
+        XCTAssertTrue(find("5 of 33").waitForExistence(timeout: 5), "The counter did not count")
         tap("Close")
 
+        scrollTo("Upon waking up")
+        tap("Listen and follow al")
+        Thread.sleep(forTimeInterval: 1.5)
         scrollTo("Surah Al-Falaq")
         tap("Surah Al-Falaq")
         shot("06_falaq")
@@ -79,11 +84,12 @@ final class ScreenTour: XCTestCase {
         tap("Back")
         shot("08_mini_player")
         tap("Close player")
-        shot("09_player_closed")
+        shot("09_player_closed", wait: 2)
+        XCTAssertFalse(find("Silk").exists)
         XCTAssertFalse(find("Close player").exists, "The player did not close")
 
         tap("Quran")
-        shot("10_quran")
+        shot("10_quran", wait: 3)
         scrollTo("Surah Al-Fatihah")
         tap("Surah Al-Fatihah")
         shot("11_text")

@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 import com.dailydua.tracker.data.Dua
 import com.dailydua.tracker.platform.COUNTER_HINT
 import com.dailydua.tracker.platform.LightIconsOverSheet
+import com.dailydua.tracker.platform.SHEET_TO_EDGE
 import com.dailydua.tracker.platform.ScreenOffCounting
 import com.dailydua.tracker.platform.VolumeDownCounts
 import com.dailydua.tracker.data.Settings
@@ -90,6 +91,7 @@ fun DuaSheet(
         scrimColor = Color.Black.copy(alpha = 0.52f),
         shape = sheetShape,
         dragHandle = null,
+        contentWindowInsets = { if (SHEET_TO_EDGE) WindowInsets(0, 0, 0, 0) else androidx.compose.material3.BottomSheetDefaults.windowInsets },
     ) {
         LightIconsOverSheet()
         Column(
@@ -103,7 +105,8 @@ fun DuaSheet(
                     variant = GlassVariant.ELEVATED,
                     borderWidth = 1.dp,
                 )
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
+                .then(if (SHEET_TO_EDGE) Modifier.navigationBarsPadding() else Modifier)
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = if (SHEET_TO_EDGE) 8.dp else 20.dp),
         ) {
             Box(
                 Modifier

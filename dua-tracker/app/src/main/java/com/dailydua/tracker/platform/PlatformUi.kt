@@ -24,6 +24,9 @@ import kotlinx.coroutines.launch
 const val COUNTER_HINT = "Tap the circle or press volume down. Works with the screen off too."
 const val SAVED_NOTE = "Your reminders, favourites, playlist and settings are saved automatically and come back if you reinstall the app."
 
+/** Sheets stop above the navigation buttons. */
+const val SHEET_TO_EDGE = false
+
 fun backupNeedsAccess(): Boolean = AutoBackup.needsAccess
 
 /** Asked once after a reinstall, when a backup file is on the phone but Android hides it from the app. */

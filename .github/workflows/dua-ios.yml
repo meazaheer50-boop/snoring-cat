@@ -6,6 +6,7 @@ on:
     branches: [dua-tracker]
     paths:
       - 'dua-ios/**'
+      - 'dua-tracker/app/src/main/**'
       - '.github/workflows/dua-ios.yml'
 
 permissions:
