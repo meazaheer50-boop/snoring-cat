@@ -1,18 +1,18 @@
 package com.dailydua.tracker.ui
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dailydua.tracker.data.Day
 import com.dailydua.tracker.data.DuaRepository
 import com.dailydua.tracker.data.Reminder
 import com.dailydua.tracker.data.Settings
+import com.dailydua.tracker.platform.AppContext
 import com.dailydua.tracker.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 data class UiState(
     val settings: Settings = Settings(),
@@ -28,7 +28,7 @@ data class UiState(
 const val MIN_ARABIC = 20
 const val MAX_ARABIC = 56
 
-class DuaViewModel(app: Application) : AndroidViewModel(app) {
+class DuaViewModel(app: AppContext) : ViewModel() {
     private val repo = DuaRepository(app)
 
     val state: StateFlow<UiState> = combine(repo.settings, repo.doneEntries, repo.reminders, repo.playlist, repo.lastPages, repo.favorites, repo.lastVerses) { values ->
@@ -46,7 +46,7 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
         val favorites = values[5] as Set<String>
         @Suppress("UNCHECKED_CAST")
         val lastVerses = values[6] as Map<String, Int>
-        val today = LocalDate.now()
+        val today = Day.today()
         UiState(
             settings = settings,
             doneToday = entries.filter { it.startsWith("$today|") }.map { it.substringAfter('|') }.toSet(),
@@ -63,8 +63,8 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
     }.stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     /** A day counts when at least one dua was done. The streak may end today or yesterday. */
-    private fun streak(entries: Set<String>, today: LocalDate): Int {
-        val days = entries.mapNotNull { runCatching { LocalDate.parse(it.substringBefore('|')) }.getOrNull() }.toSet()
+    private fun streak(entries: Set<String>, today: Day): Int {
+        val days = entries.mapNotNull { Day.parse(it.substringBefore('|')) }.toSet()
         var day = if (today in days) today else today.minusDays(1)
         var count = 0
         while (day in days) {
@@ -74,7 +74,7 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
         return count
     }
 
-    fun toggleDone(duaId: String) = viewModelScope.launch { repo.toggleDone(LocalDate.now(), duaId) }
+    fun toggleDone(duaId: String) = viewModelScope.launch { repo.toggleDone(Day.today(), duaId) }
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { repo.setTheme(mode) }
     fun setMorningReminder(on: Boolean) = viewModelScope.launch { repo.setMorningReminder(on) }
     fun setEveningReminder(on: Boolean) = viewModelScope.launch { repo.setEveningReminder(on) }

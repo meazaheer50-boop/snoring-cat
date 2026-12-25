@@ -1,0 +1,69 @@
+# XcodeGen turns this into DailyDua.xcodeproj; the project itself is not kept in git.
+name: DailyDua
+options:
+  bundleIdPrefix: com.dailydua
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.2"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  DailyDua:
+    type: application
+    platform: iOS
+    sources:
+      - iosApp/Sources
+      - iosApp/Assets.xcassets
+      - path: ../dua-tracker/app/src/main/assets
+        type: folder
+        buildPhase: resources
+      - path: ../dua-tracker/app/src/main/res/font/amiri_quran.ttf
+        buildPhase: resources
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: Daily Dua
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [audio]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dailydua.tracker
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS: [$(inherited), -framework, DuaKit]
+    preBuildScripts:
+      - name: Build the shared Kotlin code
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT"
+          gradle embedAndSignAppleFrameworkForXcode --console=plain
+  DailyDuaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [iosApp/UITests]
+    dependencies:
+      - target: DailyDua
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dailydua.tracker.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  DailyDua:
+    build:
+      targets:
+        DailyDua: all
+        DailyDuaUITests: [test]
+    test:
+      config: Debug
+      targets: [DailyDuaUITests]

@@ -1,6 +1,8 @@
 package com.dailydua.tracker.ui
 
-import androidx.activity.compose.BackHandler
+import com.dailydua.tracker.platform.BackHandler
+import com.dailydua.tracker.platform.appContext
+import com.dailydua.tracker.platform.ioDispatcher
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -67,7 +69,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
@@ -97,12 +98,12 @@ fun DuaReaderScreen(
     onClose: () -> Unit,
 ) {
     val c = Tokens.colors
-    val context = LocalContext.current
+    val context = appContext()
     val ps by PlayerHub.state.collectAsStateWithLifecycle()
     val available = remember(dua.id) { PlayerHub.hasAudio(context, dua) }
     val ask = LocalAskNotifications.current
     val fileDuration by produceState(0L, dua.id) {
-        value = withContext(Dispatchers.IO) { PlayerHub.assetDurationMs(context, dua) }
+        value = withContext(ioDispatcher) { PlayerHub.assetDurationMs(context, dua) }
     }
     val isThis = ps.mediaId == dua.id
     val positionMs = if (isThis) ps.positionMs.toInt() else 0
@@ -519,6 +520,6 @@ private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
 
 private fun clock(ms: Int): String {
     val total = ms / 1000
-    return "%d:%02d".format(total / 60, total % 60)
+    return "${total / 60}:${com.dailydua.tracker.data.two(total % 60)}"
 }
 

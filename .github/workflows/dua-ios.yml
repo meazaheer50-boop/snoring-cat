@@ -1,0 +1,76 @@
+name: Daily Dua for iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dua-tracker]
+    paths:
+      - 'dua-ios/**'
+      - '.github/workflows/dua-ios.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dua-ios
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ hashFiles('dua-ios/build.gradle.kts') }}
+
+      - name: Create the Xcode project
+        working-directory: dua-ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+
+      - name: Build the app and run the tour on a simulated iPhone
+        working-directory: dua-ios
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/shots"
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          p=[x for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')]
+          p.sort(key=lambda x: 'Pro' in x['name'] or 'Air' in x['name'])
+          print(p[0]['name'], file=sys.stderr); print(p[0]['udid'])")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          TEST_RUNNER_SHOTS="$RUNNER_TEMP/shots" xcodebuild test \
+            -project DailyDua.xcodeproj -scheme DailyDua -destination "id=$ID" \
+            -derivedDataPath DerivedData ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/shots/xcodebuild.log" | grep -E "error|warning: unre|Test |passed|failed|\*\*|^e: "
+
+      - name: Publish the pictures to the dua-ios-shots branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          cp ~/Library/Logs/DiagnosticReports/DailyDua* . 2>/dev/null || true
+          tail -c 3000000 xcodebuild.log > log.txt && rm xcodebuild.log
+          git init -q -b dua-ios-shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "iPhone tour for ${{ github.sha }}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" dua-ios-shots

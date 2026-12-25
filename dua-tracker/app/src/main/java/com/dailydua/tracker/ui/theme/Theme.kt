@@ -1,6 +1,5 @@
 package com.dailydua.tracker.ui.theme
 
-import android.app.Activity
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -10,10 +9,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
+import com.dailydua.tracker.platform.SystemBarIcons
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -69,17 +66,7 @@ fun DuaTheme(mode: ThemeMode, accentDark: Color? = null, accentLight: Color? = n
         lightColorScheme(primary = c.brand, onPrimary = c.onBrand, background = c.surface100, onBackground = c.ink, surface = c.surfaceCard, onSurface = c.ink)
     }
 
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? Activity)?.window
-            if (window != null) {
-                val controller = WindowCompat.getInsetsController(window, view)
-                controller.isAppearanceLightStatusBars = !dark
-                controller.isAppearanceLightNavigationBars = !dark
-            }
-        }
-    }
+    SystemBarIcons(dark)
 
     CompositionLocalProvider(LocalDuaColors provides c) {
         MaterialTheme(colorScheme = scheme, content = content)

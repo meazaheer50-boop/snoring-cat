@@ -6,12 +6,12 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
-import android.provider.Settings as AndroidSettings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalContext
+import com.dailydua.tracker.platform.appContext
+import com.dailydua.tracker.platform.reduceMotion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -336,15 +336,11 @@ fun Modifier.glassSurface(
         )
 }
 
-/** True when the user has turned animations off in Android settings. */
+/** True when the user has turned animations off in the phone settings. */
 @Composable
 fun rememberReduceMotion(): Boolean {
-    val context = LocalContext.current
-    return remember {
-        runCatching {
-            AndroidSettings.Global.getFloat(context.contentResolver, AndroidSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-        }.getOrDefault(false)
-    }
+    val context = appContext()
+    return remember { reduceMotion(context) }
 }
 
 /**

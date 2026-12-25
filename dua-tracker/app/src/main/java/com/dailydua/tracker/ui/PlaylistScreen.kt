@@ -34,7 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import com.dailydua.tracker.platform.appContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -81,7 +81,7 @@ private fun PillButton(text: String, filled: Boolean, onClick: () -> Unit, modif
 @Composable
 fun PlaylistScreen(ui: UiState, vm: DuaViewModel, onOpen: (Dua) -> Unit) {
     val c = Tokens.colors
-    val context = LocalContext.current
+    val context = appContext()
     val ps by PlayerHub.state.collectAsStateWithLifecycle()
     val ask = LocalAskNotifications.current
     val audioDuas = remember { SampleDuas.all.filter { PlayerHub.hasAudio(context, it) } }

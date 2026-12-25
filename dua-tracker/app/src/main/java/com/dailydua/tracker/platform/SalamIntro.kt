@@ -1,4 +1,4 @@
-package com.dailydua.tracker.ui
+package com.dailydua.tracker.platform
 
 import android.graphics.Paint
 import android.graphics.PathMeasure
@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import com.dailydua.tracker.R
+import com.dailydua.tracker.ui.rememberReduceMotion
 import com.dailydua.tracker.ui.theme.DuaType
 import com.dailydua.tracker.ui.theme.Tokens
 import kotlinx.coroutines.delay

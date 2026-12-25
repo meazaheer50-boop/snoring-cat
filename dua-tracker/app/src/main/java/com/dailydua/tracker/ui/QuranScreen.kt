@@ -1,11 +1,8 @@
 package com.dailydua.tracker.ui
 
-import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
-import android.app.Activity
+import com.dailydua.tracker.platform.*
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -16,8 +13,6 @@ import com.dailydua.tracker.ui.theme.QuranFont
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -87,11 +82,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -390,18 +383,7 @@ private fun MushafReaderBody(
     var chrome by remember { mutableStateOf(true) }
     var showEnglish by rememberSaveable { mutableStateOf(false) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
-    val view = LocalView.current
-    DisposableEffect(fullscreen) {
-        val window = (view.context as? Activity)?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        if (fullscreen) {
-            controller?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller?.hide(WindowInsetsCompat.Type.systemBars())
-        } else {
-            controller?.show(WindowInsetsCompat.Type.systemBars())
-        }
-        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
-    }
+    SystemBarsHidden(fullscreen)
     val savePage by androidx.compose.runtime.rememberUpdatedState(onPageChange)
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.drop(1).collect { savePage(it) } }
     val ps by PlayerHub.state.collectAsStateWithLifecycle()
@@ -534,7 +516,7 @@ private fun MushafReaderBody(
                     }
                     // Text mode has the heart in the row above; here it sits with the other round buttons.
                     if (pagesMode) FavoriteButton(favorite, onToggleFavorite, size = 48.dp)
-                    val toneContext = LocalContext.current
+                    val toneContext = appContext()
                     Box(
                         Modifier
                             .size(48.dp)
@@ -542,11 +524,7 @@ private fun MushafReaderBody(
                             .testTag("toneToggle")
                             .bounceClick(role = Role.Button, onClickLabel = "Change reading brightness") {
                                 onCycleTone()
-                                android.widget.Toast.makeText(
-                                    toneContext,
-                                    listOf("Light", "Mid", "Dark")[(readerTone + 1) % 3],
-                                    android.widget.Toast.LENGTH_SHORT,
-                                ).show()
+                                showMessage(toneContext, listOf("Light", "Mid", "Dark")[(readerTone + 1) % 3])
                             },
                         contentAlignment = Alignment.Center,
                     ) { Icon(listOf(AppIcons.Sun, AppIcons.Contrast, AppIcons.Moon)[readerTone], contentDescription = "Reading brightness", tint = c.ink) }
@@ -627,7 +605,7 @@ private fun TextReader(surah: MushafSurah, startVerse: Int, onVerseChange: (Int)
                         val path = androidx.compose.ui.graphics.Path()
                         val steps = 280
                         for (i in 0..steps) {
-                            val th = (2.0 * Math.PI * i / steps).toFloat()
+                            val th = (2.0 * kotlin.math.PI * i / steps).toFloat()
                             val r = radius * (0.93f + 0.07f * kotlin.math.cos(16f * th))
                             val x = center.x + r * kotlin.math.cos(th)
                             val y = center.y + r * kotlin.math.sin(th)
@@ -790,12 +768,10 @@ private fun TextReader(surah: MushafSurah, startVerse: Int, onVerseChange: (Int)
 @Composable
 private fun MushafPage(surah: MushafSurah, page: Int, clean: Boolean, onZoomChange: (Boolean) -> Unit, onTap: () -> Unit) {
     val c = Tokens.colors
-    val context = LocalContext.current
+    val context = appContext()
     val bitmap by produceState<ImageBitmap?>(null, surah.id, page, clean) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                context.assets.open("mushaf/${surah.id}/${if (clean) "clean/" else ""}${page + 1}.png").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
-            }.getOrNull()
+        value = withContext(ioDispatcher) {
+            loadAssetImage(context, "mushaf/${surah.id}/${if (clean) "clean/" else ""}${page + 1}.png")
         }
     }
     var scale by remember { mutableFloatStateOf(1f) }

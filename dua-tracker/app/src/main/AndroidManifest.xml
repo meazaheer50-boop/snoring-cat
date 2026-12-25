@@ -41,7 +41,7 @@
 
         <!-- Counts zikr with volume down while the screen is off. -->
         <service
-            android:name=".playback.ZikrCounterService"
+            android:name=".platform.ZikrCounterService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 

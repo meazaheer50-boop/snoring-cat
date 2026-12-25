@@ -12,9 +12,7 @@ data class Reminder(
 ) {
     fun encode(): String = "$id|$hour|$minute|$days|${if (enabled) 1 else 0}|${duaId.orEmpty()}|$label"
 
-    fun timeText(): String = "%d:%02d %s".format(
-        if (hour % 12 == 0) 12 else hour % 12, minute, if (hour < 12) "AM" else "PM",
-    )
+    fun timeText(): String = "${if (hour % 12 == 0) 12 else hour % 12}:${two(minute)} ${if (hour < 12) "AM" else "PM"}"
 
     fun daysText(): String {
         if (days == 127) return "Every day"

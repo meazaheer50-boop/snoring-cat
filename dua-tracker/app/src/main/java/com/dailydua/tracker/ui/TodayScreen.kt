@@ -158,8 +158,8 @@ private fun Header(streak: Int, hijriAdjust: Int) {
     val c = Tokens.colors
     // Read again whenever the app comes back to the front, so the date is never yesterday's.
     val life by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
-    val today = androidx.compose.runtime.remember(life) { java.time.LocalDate.now() }
-    val date = today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH))
+    val today = androidx.compose.runtime.remember(life) { com.dailydua.tracker.data.Day.today() }
+    val date = today.short()
     val islamic = com.dailydua.tracker.data.IslamicDate.text(today, hijriAdjust)
     val infinite = rememberInfiniteTransition(label = "streakDotPulse")
     val dotScale by infinite.animateFloat(

@@ -15,10 +15,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings as AndroidSettings
+import com.dailydua.tracker.data.two
+import com.dailydua.tracker.platform.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -37,12 +35,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.style.TextAlign
 import com.dailydua.tracker.data.Reminder
 import com.dailydua.tracker.data.SampleDuas
-import com.dailydua.tracker.reminders.ReminderScheduler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,7 +76,6 @@ private val sizeOptions = listOf("Small" to 26, "Medium" to 32, "Large" to 40)
 fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
     val c = Tokens.colors
     val settings = ui.settings
-    val context = LocalContext.current
     var editing by remember { mutableStateOf<Reminder?>(null) }
     val ask = LocalAskNotifications.current
     val animatedArabicSize by animateIntAsState(
@@ -168,7 +163,7 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
                     .heightIn(min = 56.dp)
                     .clickable {
                         editing = Reminder(
-                            id = System.currentTimeMillis().toString(),
+                            id = nowMillis().toString(),
                             label = "",
                             hour = 8,
                             minute = 0,
@@ -186,20 +181,7 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
             color = c.inkMuted,
             modifier = Modifier.padding(top = 8.dp, start = 4.dp),
         )
-        if (!ReminderScheduler.canScheduleExact(context)) {
-            Text(
-                "Tap here to allow exact alarms, so reminders arrive on the minute.",
-                style = DuaType.caption.copy(fontWeight = FontWeight.SemiBold),
-                color = c.brand,
-                modifier = Modifier
-                    .padding(top = 6.dp, start = 4.dp)
-                    .clickable {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            context.startActivity(Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).setData(Uri.parse("package:${context.packageName}")))
-                        }
-                    },
-            )
-        }
+        ExactAlarmHint()
             }
         }
 
@@ -230,7 +212,7 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
                     Padded {
                         Text("Islamic date", style = DuaType.body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
                         Text(
-                            "Today shows as ${com.dailydua.tracker.data.IslamicDate.text(java.time.LocalDate.now(), settings.hijriAdjust)}. " +
+                            "Today shows as ${com.dailydua.tracker.data.IslamicDate.text(com.dailydua.tracker.data.Day.today(), settings.hijriAdjust)}. " +
                                 "It is calculated, so move it by a day or two if the local moon sighting differs.",
                             style = DuaType.caption,
                             color = c.inkMuted,
@@ -297,31 +279,12 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
             }
         }
         Text(
-            "Your reminders, favourites, playlist and settings are saved automatically and come back if you reinstall the app.",
+            SAVED_NOTE,
             style = DuaType.caption,
             color = c.inkMuted,
             modifier = Modifier.padding(top = 24.dp, start = 4.dp),
         )
-        val restoreScope = androidx.compose.runtime.rememberCoroutineScope()
-        val restoreContext = LocalContext.current
-        val restorePicker = androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
-        ) { result ->
-            val uri = result.data?.data
-            if (uri != null) restoreScope.launch {
-                val ok = com.dailydua.tracker.data.AutoBackup.restoreFrom(uri)
-                android.widget.Toast.makeText(
-                    restoreContext,
-                    if (ok) "Your setup is back" else "That file is not a Daily Dua backup",
-                    android.widget.Toast.LENGTH_SHORT,
-                ).show()
-            }
-        }
-        Pill(
-            text = "Restore from a backup file",
-            filled = false,
-            modifier = Modifier.padding(top = 12.dp),
-        ) { restorePicker.launch(com.dailydua.tracker.data.AutoBackup.pickerIntent()) }
+        RestoreBackup()
         Text(
             "Quran text from Tanzil.net (Uthmani). English translation: Saheeh International. The other duas were typed by hand and the recited duas were written down by ear, so check any wording you rely on against a trusted source.",
             style = DuaType.caption,
@@ -428,9 +391,9 @@ internal fun ReminderDialog(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TimeWheel("%02d".format(hour), "hour", { hour = (hour + 1) % 24 }, { hour = (hour + 23) % 24 })
+                    TimeWheel(two(hour), "hour", { hour = (hour + 1) % 24 }, { hour = (hour + 23) % 24 })
                     Text(":", style = DuaType.displayLg, color = c.inkMuted, modifier = Modifier.padding(horizontal = 10.dp))
-                    TimeWheel("%02d".format(minute), "minute", { minute = (minute + 5) % 60 }, { minute = (minute + 55) % 60 })
+                    TimeWheel(two(minute), "minute", { minute = (minute + 5) % 60 }, { minute = (minute + 55) % 60 })
                 }
                 Text(
                     Reminder("", "", hour, minute).timeText(),

@@ -423,9 +423,15 @@ class ScreenTour {
             tab("Today")
             rule.waitForIdle()
             shot("20d_today_islamic_date", 900)
-            val expected = com.dailydua.tracker.data.IslamicDate.text(java.time.LocalDate.now(), -1)
+            val expected = com.dailydua.tracker.data.IslamicDate.text(com.dailydua.tracker.data.Day.today(), -1)
             rule.onAllNodesWithText(expected, substring = true).onFirst().assertExists()
-            check(com.dailydua.tracker.data.IslamicDate.text(java.time.LocalDate.of(2026, 6, 16), 0) == "1 Muharram 1448")
+            for (n in -40000L..40000L step 37) {
+                val real = java.time.LocalDate.ofEpochDay(n)
+                val day = com.dailydua.tracker.data.Day(n)
+                check(day.toString() == real.toString() && com.dailydua.tracker.data.Day.parse(real.toString()) == day) { "Wrong date: $day, $real" }
+                check(day.short() == real.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH))) { "Wrong date: ${day.short()}" }
+            }
+            check(com.dailydua.tracker.data.IslamicDate.text(com.dailydua.tracker.data.Day.of(2026, 6, 16), 0) == "1 Muharram 1448")
             tab("Settings")
             rule.onNodeWithText("0").performScrollTo().performClick()
         }

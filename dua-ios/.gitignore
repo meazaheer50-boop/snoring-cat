@@ -1,0 +1,6 @@
+.gradle/
+.kotlin/
+build/
+*.xcodeproj/
+iosApp/Info.plist
+DerivedData/

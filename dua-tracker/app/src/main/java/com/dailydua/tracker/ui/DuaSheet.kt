@@ -54,6 +54,10 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
 import com.dailydua.tracker.data.Dua
+import com.dailydua.tracker.platform.COUNTER_HINT
+import com.dailydua.tracker.platform.LightIconsOverSheet
+import com.dailydua.tracker.platform.ScreenOffCounting
+import com.dailydua.tracker.platform.VolumeDownCounts
 import com.dailydua.tracker.data.Settings
 import com.dailydua.tracker.ui.theme.DuaType
 import com.dailydua.tracker.ui.theme.Tokens
@@ -87,13 +91,7 @@ fun DuaSheet(
         shape = sheetShape,
         dragHandle = null,
     ) {
-        // The dimmed screen shows behind the status bar, so its icons are light while the sheet is open.
-        val view = androidx.compose.ui.platform.LocalView.current
-        androidx.compose.runtime.LaunchedEffect(view) {
-            (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let {
-                androidx.core.view.WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = false
-            }
-        }
+        LightIconsOverSheet()
         Column(
             Modifier
                 .fillMaxWidth()
@@ -327,7 +325,7 @@ private fun TapCounter(id: String, title: String, total: Int, canRestart: Boolea
                 color = c.ink,
             )
             Text(
-                if (complete) "Tap the circle to count again." else "Tap the circle or press volume down. Works with the screen off too.",
+                if (complete) "Tap the circle to count again." else COUNTER_HINT,
                 style = DuaType.caption,
                 color = c.inkMuted,
             )
@@ -399,63 +397,4 @@ private fun Modifier.androidx_drawRing(progress: Float, color: Color, track: Col
         color, -90f, 360f * progress.coerceIn(0f, 1f), false, tl, sz,
         style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
     )
-}
-
-
-/** Keeps the screen-off counter ready while this zikr is open; leaving the app for another ends it. */
-@Composable
-private fun ScreenOffCounting(id: String, title: String, total: Int) {
-    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    androidx.compose.runtime.DisposableEffect(id, total, lifecycle) {
-        val counter = com.dailydua.tracker.playback.ZikrCounter
-        if (counter.count(id) >= total) counter.reset(id)
-        val power = context.getSystemService(android.os.PowerManager::class.java)
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_START ->
-                    com.dailydua.tracker.playback.ZikrCounterService.start(context, id, title, total)
-                // Stopped with the screen still on means another app is in front.
-                androidx.lifecycle.Lifecycle.Event.ON_STOP ->
-                    if (power.isInteractive) com.dailydua.tracker.playback.ZikrCounterService.stop(context)
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            com.dailydua.tracker.playback.ZikrCounterService.stop(context)
-        }
-    }
-}
-
-/**
- * While shown, volume down calls [onPress] instead of changing the volume, and the screen stays on.
- * The sheet lives in its own window, so the key is caught there; volume up keeps its normal job.
- */
-@Composable
-private fun VolumeDownCounts(onPress: () -> Unit) {
-    val view = androidx.compose.ui.platform.LocalView.current
-    val press by androidx.compose.runtime.rememberUpdatedState(onPress)
-    androidx.compose.runtime.DisposableEffect(view) {
-        val window = generateSequence(view.parent) { it.parent }
-            .filterIsInstance<androidx.compose.ui.window.DialogWindowProvider>().firstOrNull()?.window
-        val original = window?.callback
-        if (window != null && original != null) {
-            window.callback = object : android.view.Window.Callback by original {
-                override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-                    if (event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return original.dispatchKeyEvent(event)
-                    // Holding the key counts once.
-                    if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) press()
-                    return true
-                }
-            }
-        }
-        val keptOn = view.keepScreenOn
-        view.keepScreenOn = true
-        onDispose {
-            if (original != null) window.callback = original
-            view.keepScreenOn = keptOn
-        }
-    }
 }

@@ -7,7 +7,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.animation.core.Animatable
-import androidx.activity.compose.BackHandler
+import com.dailydua.tracker.platform.*
 import androidx.compose.animation.AnimatedContent
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.height
@@ -87,7 +87,13 @@ import com.dailydua.tracker.ui.theme.DuaType
 import com.dailydua.tracker.ui.theme.Tokens
 
 @Composable
-fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunchHandled: () -> Unit = {}) {
+private fun duaViewModel(): DuaViewModel {
+    val context = appContext()
+    return viewModel { DuaViewModel(context) }
+}
+
+@Composable
+fun DuaApp(vm: DuaViewModel = duaViewModel(), launchDuaId: String? = null, onLaunchHandled: () -> Unit = {}) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val bgStyle = BackgroundStyle.byId(ui.settings.background)
     DuaTheme(ui.settings.theme, bgStyle.accentDark, bgStyle.accentLight) {
@@ -104,7 +110,7 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
             val enteredTabs = remember { mutableStateListOf<Int>() }
             var reminderFor by remember { mutableStateOf<Dua?>(null) }
             val askNotifications = LocalAskNotifications.current
-            val appContext = androidx.compose.ui.platform.LocalContext.current
+            val appContext = appContext()
             val readingSurah = Mushaf.all.firstOrNull { it.id == readingId }
             LaunchedEffect(Unit) { vm.rescheduleReminders() }
             LaunchedEffect(launchDuaId) {
@@ -121,11 +127,7 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
 
             // Stop the screen from locking while a reader is open, if the setting is on.
             val keepOn = ui.settings.keepScreenOn && readerOpen
-            val hostView = androidx.compose.ui.platform.LocalView.current
-            androidx.compose.runtime.DisposableEffect(keepOn) {
-                hostView.keepScreenOn = keepOn
-                onDispose { hostView.keepScreenOn = false }
-            }
+            KeepScreenOn(keepOn)
 
             // Navigate back from Settings tab to Today tab on system back press
             BackHandler(enabled = tab != 0 && openId == null && readingId == null) {
@@ -277,33 +279,10 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
                 }
             }
 
-            if (com.dailydua.tracker.data.AutoBackup.needsAccess) {
-                val accessContext = androidx.compose.ui.platform.LocalContext.current
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = {},
-                    containerColor = Tokens.colors.surface200,
-                    title = { Text("Bring your setup back", style = DuaType.title, color = Tokens.colors.ink) },
-                    text = {
-                        Text(
-                            "Daily Dua keeps a backup of your reminders, favourites and settings on this phone. To read it, allow Daily Dua to access files, then come back. This is asked once.",
-                            style = DuaType.body, color = Tokens.colors.inkMuted,
-                        )
-                    },
-                    confirmButton = {
-                        androidx.compose.material3.TextButton(onClick = {
-                            runCatching { accessContext.startActivity(com.dailydua.tracker.data.AutoBackup.accessIntent()) }
-                        }) { Text("Allow", color = Tokens.colors.brand) }
-                    },
-                    dismissButton = {
-                        androidx.compose.material3.TextButton(onClick = { com.dailydua.tracker.data.AutoBackup.declineAccess() }) {
-                            Text("Not now", color = Tokens.colors.inkMuted)
-                        }
-                    },
-                )
-            }
+            BackupAccessPrompt()
 
             val introSeen by vm.introSeen.collectAsStateWithLifecycle()
-            if (!introSeen && !com.dailydua.tracker.data.AutoBackup.needsAccess && (salamDone || !ui.settings.salamIntro)) {
+            if (!introSeen && !backupNeedsAccess() && (salamDone || !ui.settings.salamIntro)) {
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = {},
                     containerColor = Tokens.colors.surface200,
@@ -324,13 +303,13 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
 
             reminderFor?.let { d ->
                 ReminderDialog(
-                    initial = Reminder(id = System.currentTimeMillis().toString(), label = d.title, hour = 8, minute = 0, duaId = d.id),
+                    initial = Reminder(id = nowMillis().toString(), label = d.title, hour = 8, minute = 0, duaId = d.id),
                     isNew = true,
                     onSave = {
                         askNotifications()
                         vm.saveReminder(it)
                         reminderFor = null
-                        android.widget.Toast.makeText(appContext, "Reminder set for ${it.timeText()}", android.widget.Toast.LENGTH_SHORT).show()
+                        showMessage(appContext, "Reminder set for ${it.timeText()}")
                     },
                     onDelete = { reminderFor = null },
                     onDismiss = { reminderFor = null },

@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         PlayerHub.init(this)
         requestHighRefreshRate()
-        com.dailydua.tracker.data.AutoBackup.start(this, lifecycleScope)
+        com.dailydua.tracker.platform.AutoBackup.start(this, lifecycleScope)
         launchDuaId = intent?.getStringExtra(EXTRA_DUA_ID)
         setContent {
             CompositionLocalProvider(LocalAskNotifications provides ::askNotificationsOnce) {
@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        com.dailydua.tracker.data.AutoBackup.onResume()
+        com.dailydua.tracker.platform.AutoBackup.onResume()
     }
 
     /** Ask for the display's fastest mode (90 Hz or more where the phone supports it). */
