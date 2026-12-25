@@ -445,7 +445,8 @@ class ScreenTour {
                 rule.onNodeWithText(name).performScrollTo().performClick()
                 shot("d_" + name.lowercase(), 900)
             }
-            rule.onNodeWithText("Silk").performScrollTo().performClick()
+            check(rule.onAllNodesWithText("Silk").fetchSemanticsNodes().isEmpty()) { "Silk is still in the list" }
+            rule.onNodeWithText("Dunes").performScrollTo().performClick()
             rule.waitForIdle()
             tab("Today")
             shot("22_today_dark", 1500)

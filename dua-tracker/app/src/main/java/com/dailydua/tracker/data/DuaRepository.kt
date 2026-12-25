@@ -31,7 +31,7 @@ data class Settings(
     /** The Quran reader shows mushaf pages rather than flowing text; kept for every surah. */
     val pagesMode: Boolean = false,
     val background: String = "emerald",
-    val design: String = "silk",
+    val design: String = "dunes",
 )
 
 class DuaRepository(internal val context: AppContext) {
@@ -73,7 +73,7 @@ class DuaRepository(internal val context: AppContext) {
             cleanPages = p[cleanKey] ?: true,
             pagesMode = p[pagesModeKey] ?: false,
             background = p[backgroundKey] ?: "emerald",
-            design = p[designKey] ?: "silk",
+            design = p[designKey] ?: "dunes",
         )
     }
 

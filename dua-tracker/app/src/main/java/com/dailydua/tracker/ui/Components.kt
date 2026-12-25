@@ -413,8 +413,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             orb(orbB, w * (0.90f + 0.05f * dA), h * (0.08f + 0.03f * dB), w * 0.70f * (1f + 0.22f * voice))
             orb(orbA, w * (0.06f + 0.06f * dB), h * (0.30f + 0.04f * dA), w * 0.78f * (1f + 0.18f * voice))
 
-            // Layered silk: three slow ribbons of colour rolling across the lower screen.
-            fun silk(baseY: Float, ampIn: Float, k1: Float, k2: Float, phase: Float, dir: Float, fillIn: Color, edge: Color) {
+            // Ribbons: slow bands of colour rolling across the lower screen.
+            fun ribbon(baseY: Float, ampIn: Float, k1: Float, k2: Float, phase: Float, dir: Float, fillIn: Color, edge: Color) {
                 val amp = ampIn * (1f + 2.4f * voice + 0.25f * playGain)
                 val fill = fillIn.copy(alpha = (fillIn.alpha * (1f + 1.1f * voice)).coerceAtMost(1f))
                 fun yAt(x: Float): Float {
@@ -591,8 +591,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                         )
                     }
                     drawPath(crescent, Color(0xFFFFF4D6).copy(alpha = if (c.isDark) 0.95f else 0.9f))
-                    silk(h * (0.74f + 0.01f * dA), h * 0.05f, 0.5f, 1.1f, 0.4f, 1f, orbB.copy(alpha = (orbB.alpha * 1.8f).coerceAtMost(1f)), edgeA)
-                    silk(h * (0.84f + 0.01f * dB), h * 0.045f, 0.65f, 1.4f, 2.6f, -1f, orbA.copy(alpha = (orbA.alpha * 1.8f).coerceAtMost(1f)), edgeA)
+                    ribbon(h * (0.74f + 0.01f * dA), h * 0.05f, 0.5f, 1.1f, 0.4f, 1f, orbB.copy(alpha = (orbB.alpha * 1.8f).coerceAtMost(1f)), edgeA)
+                    ribbon(h * (0.84f + 0.01f * dB), h * 0.045f, 0.65f, 1.4f, 2.6f, -1f, orbA.copy(alpha = (orbA.alpha * 1.8f).coerceAtMost(1f)), edgeA)
                 }
                 "tasbih" -> {
                     // A string of prayer beads hanging in a slow sway; one bead after another lights up.
@@ -862,7 +862,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     palm(w * 0.16f, h * 0.42f, w * 0.06f, 1.1f, 0f)
                     palm(w * 0.30f, h * 0.54f, -w * 0.03f, 0.8f, 1.3f)
                     palm(w * 0.86f, h * 0.48f, -w * 0.07f, 1f, 2.6f)
-                    silk(h * (0.88f + 0.005f * dA), h * 0.03f, 0.5f, 1.1f, 0.6f, 1f, orbA.copy(alpha = (orbA.alpha * 1.8f).coerceAtMost(1f)), edgeA)
+                    ribbon(h * (0.88f + 0.005f * dA), h * 0.03f, 0.5f, 1.1f, 0.6f, 1f, orbA.copy(alpha = (orbA.alpha * 1.8f).coerceAtMost(1f)), edgeA)
                 }
                 "huruf" -> {
                     // Arabic letters rising and fading like breath on cold air.
@@ -880,16 +880,11 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                         drawText(layout, color = cols[i % 3], topLeft = Offset(x, y), alpha = ((if (c.isDark) 0.38f else 0.30f) * fade * (1f + 0.6f * voice)).coerceIn(0f, 1f))
                     }
                 }
-                "dunes" -> {
+                else -> { // Dunes
                     // Broad, slow hills layered like sand.
-                    silk(h * (0.66f + 0.01f * dA), h * 0.060f, 0.55f, 1.2f, 0.5f, 1f, orbB.copy(alpha = orbB.alpha * 1.6f), edgeA)
-                    silk(h * (0.78f + 0.01f * dB), h * 0.055f, 0.7f, 1.5f, 2.4f, -1f, orbC.copy(alpha = orbC.alpha * 1.6f), edgeA)
-                    silk(h * (0.90f + 0.01f * dA), h * 0.045f, 0.9f, 1.8f, 4.1f, 1f, orbA.copy(alpha = orbA.alpha * 1.6f), edgeA)
-                }
-                else -> {
-                    silk(h * (0.62f + 0.01f * dA), h * 0.030f, 1.1f, 2.3f, 0.0f, 1f, orbC, edgeA)
-                    silk(h * (0.74f + 0.01f * dB), h * 0.034f, 0.9f, 1.9f, 2.1f, -1f, orbB, edgeA)
-                    silk(h * (0.86f + 0.01f * dA), h * 0.028f, 1.3f, 2.7f, 4.0f, 1f, orbA, edgeA)
+                    ribbon(h * (0.66f + 0.01f * dA), h * 0.060f, 0.55f, 1.2f, 0.5f, 1f, orbB.copy(alpha = orbB.alpha * 1.6f), edgeA)
+                    ribbon(h * (0.78f + 0.01f * dB), h * 0.055f, 0.7f, 1.5f, 2.4f, -1f, orbC.copy(alpha = orbC.alpha * 1.6f), edgeA)
+                    ribbon(h * (0.90f + 0.01f * dA), h * 0.045f, 0.9f, 1.8f, 4.1f, 1f, orbA.copy(alpha = orbA.alpha * 1.6f), edgeA)
                 }
             }
         }
