@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -45,11 +46,11 @@ import com.dailydua.tracker.ui.theme.DuaType
 import com.dailydua.tracker.ui.theme.Tokens
 
 @Composable
-private fun SmallIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun SmallIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, width: androidx.compose.ui.unit.Dp = 48.dp, onClick: () -> Unit) {
     val c = Tokens.colors
     Box(
         Modifier
-            .size(48.dp)
+            .size(width = width, height = 48.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -202,7 +203,7 @@ fun MiniPlayer(onOpen: (Dua) -> Unit) {
                 .weight(1f)
                 .clickable { onOpen(dua) },
         ) {
-            Text(dua.title, style = DuaType.caption.copy(fontWeight = FontWeight.Bold), color = c.ink, maxLines = 1)
+            Text(dua.title, style = DuaType.caption.copy(fontWeight = FontWeight.Bold), color = c.ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             val total = ps.queueIds.size
             Text(
                 if (total > 1) "Track ${ps.index + 1} of $total" else dua.tag,
@@ -211,7 +212,7 @@ fun MiniPlayer(onOpen: (Dua) -> Unit) {
                 maxLines = 1,
             )
         }
-        if (ps.hasPrevious) SmallIconButton(AppIcons.Previous, "Previous") { PlayerHub.previous() }
+        if (ps.hasPrevious) SmallIconButton(AppIcons.Previous, "Previous", 40.dp) { PlayerHub.previous() }
         Box(
             Modifier
                 .size(44.dp)
@@ -226,7 +227,8 @@ fun MiniPlayer(onOpen: (Dua) -> Unit) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onBrand, modifier = Modifier.size(26.dp))
             }
         }
-        if (ps.hasNext) SmallIconButton(AppIcons.Next, "Next") { PlayerHub.next() }
+        if (ps.hasNext) SmallIconButton(AppIcons.Next, "Next", 40.dp) { PlayerHub.next() }
+        SmallIconButton(androidx.compose.material.icons.Icons.Rounded.Close, "Close player", 44.dp) { PlayerHub.close() }
         Spacer(Modifier.width(2.dp))
     }
 }

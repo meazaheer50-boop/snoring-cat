@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -453,6 +454,24 @@ class ScreenTour {
             back()
             tab("Playlist")
             shot("26_playlist_dark")
+        }
+        step("close_player") {
+            rule.onNodeWithContentDescription("Close player").performClick()
+            rule.waitUntil(5000) { rule.onAllNodesWithContentDescription("Close player").fetchSemanticsNodes().isEmpty() }
+            check(com.dailydua.tracker.playback.PlayerHub.state.value.mediaId == null) { "The player still holds a track" }
+            shot("27_player_closed")
+            device.openNotification()
+            Thread.sleep(2500)
+            shot("27b_notification_gone", 300)
+            back()
+            // It plays again after being closed.
+            tab("Today")
+            scrollTo("Surah Al-Falaq")
+            rule.onNodeWithText("Surah Al-Falaq").performClick()
+            rule.onNodeWithTag("play").performClick()
+            rule.waitUntil(8000) { com.dailydua.tracker.playback.PlayerHub.state.value.isPlaying }
+            back()
+            shot("28_player_again")
         }
     }
 }

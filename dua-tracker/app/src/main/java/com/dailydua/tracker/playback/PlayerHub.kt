@@ -165,6 +165,13 @@ object PlayerHub {
         }
     }
 
+    /** Stops and empties the player, so the mini player and the notification go away. */
+    fun close() = withController { c ->
+        c.stop()
+        c.clearMediaItems()
+        refresh()
+    }
+
     fun next() = withController { it.seekToNextMediaItem() }
     fun previous() = withController { it.seekToPreviousMediaItem() }
     fun seekTo(ms: Long) = withController { it.seekTo(ms) }
