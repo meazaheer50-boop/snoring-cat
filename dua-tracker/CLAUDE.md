@@ -80,5 +80,5 @@ Adding a surah: follow `ADDING_SURAHS.md`.
 2. A photo of his mosque's timetable, for prayer times (the biggest missing feature) and reminders tied to prayers.
 3. Whether screen-off counting works on his Huawei.
 
-Ideas offered, not yet chosen: Ramadan section (about 8 Feb 2027), free tasbih with own target, home screen widget,
+Ideas offered, not yet chosen: Ramadan section (about 8 Feb 2027), home screen widget,
 sharing a dua as a picture, qibla.

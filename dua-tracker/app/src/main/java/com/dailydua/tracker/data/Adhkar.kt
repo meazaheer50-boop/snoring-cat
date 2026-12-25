@@ -11,7 +11,7 @@ object Adhkar {
     val tasbih = Dua(id = TASBIH, title = "Tasbih counter", tag = "Any zikr \u00b7 your own target", time = TimeOfDay.ANYTIME, category = "Count your zikr",
         arabic = "يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱذۡكُرُواْ ٱللَّهَ ذِكۡرࣰا كَثِيرࣰا",
         translation = "O you who have believed, remember Allah with much remembrance",
-        source = "Quran 33:41. Choose your target below, then count any zikr you like.")
+        source = "Quran 33:41. Pick a target and count any zikr you like.")
 
     val all = listOf(
         Dua(id = "quls-3x", title = "The three Quls", tag = "Al-Ikhlas, Al-Falaq, An-Nas · ×3 each", time = TimeOfDay.ANYTIME, category = "Morning & evening adhkar", repeat = 3,
