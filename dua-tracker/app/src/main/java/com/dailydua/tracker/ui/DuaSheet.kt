@@ -9,6 +9,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -58,8 +61,12 @@ fun DuaSheet(
 ) {
     val c = Tokens.colors
     val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    // Read from the activity, not the sheet's own window, where some phones report no status bar.
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // A tall sheet stops just below the status bar instead of running under the clock.
+        modifier = Modifier.padding(top = statusBar + 8.dp),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Color.Transparent,
         contentColor = c.ink,
@@ -67,6 +74,13 @@ fun DuaSheet(
         shape = sheetShape,
         dragHandle = null,
     ) {
+        // The dimmed screen shows behind the status bar, so its icons are light while the sheet is open.
+        val view = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.LaunchedEffect(view) {
+            (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let {
+                androidx.core.view.WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = false
+            }
+        }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -83,6 +97,7 @@ fun DuaSheet(
             Box(
                 Modifier
                     .align(Alignment.CenterHorizontally)
+                    .testTag("sheetHandle")
                     .padding(bottom = 18.dp)
                     .size(width = 44.dp, height = 5.dp)
                     .clip(CircleShape)

@@ -181,6 +181,11 @@ class ScreenTour {
             shot("06d_ayat_kursi_short_screen", 1200)
             val close = rule.onNodeWithText("Close").fetchSemanticsNode()
             check(close.boundsInWindow.height >= close.size.height - 1) { "Close is cut off: ${close.boundsInWindow}" }
+            // The top of the sheet must stay below the status bar.
+            val res = inst.targetContext.resources
+            val bar = res.getDimensionPixelSize(res.getIdentifier("status_bar_height", "dimen", "android"))
+            val top = rule.onNodeWithTag("sheetHandle").fetchSemanticsNode().boundsInWindow.top
+            check(top >= bar) { "Sheet is under the status bar: $top < $bar" }
             rule.onNodeWithText("Close").performClick()
             rule.waitForIdle()
             check(rule.onAllNodesWithText("Close").fetchSemanticsNodes().isEmpty()) { "Close did not close the sheet" }
