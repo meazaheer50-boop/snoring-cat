@@ -37,6 +37,8 @@ entry (`audioAsset`). Timings are found from the audio's quiet gaps between vers
   lined, framed pages.
 * Clean pages (no frame or lines, the default style): transparent PNGs 1100 px wide holding only
   this surah, in `assets/mushaf/<id>/clean/1.png ...`; put their count in `clean`.
+  `tools/clean_pages.py` cuts them out of the printed mushaf PDF. Compare every mark with the print: marks can sit
+  closer to the next line than to their own.
 
 ## 5. Normalize and check (required — CI fails otherwise)
 ```

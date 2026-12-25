@@ -352,6 +352,20 @@ class ScreenTour {
             val again = continueLabel()
             android.util.Log.w("ScreenTour", "continue label: $left then $again")
             check(left != "none" && left == again) { "Reading place moved: $left then $again" }
+            // The short surahs, in both page styles and with their audio.
+            for ((id, name) in listOf("fatihah" to "Surah Al-Fatihah", "baqarah" to "Last verses of Al-Baqarah", "kafirun" to "Surah Al-Kafirun", "falaq" to "Surah Al-Falaq")) {
+                scrollTo(name)
+                rule.onAllNodesWithText(name).onFirst().performScrollTo().performClick()
+                shot("13k_${id}_text", 1500)
+                rule.onNodeWithTag("verseToggle").performClick()
+                rule.waitUntil(5000) { rule.onAllNodesWithTag("pageStyle").fetchSemanticsNodes().isNotEmpty() }
+                shot("13l_${id}_clean", 1500)
+                rule.onNodeWithTag("pageStyle").performClick()
+                shot("13m_${id}_lined", 1500)
+                rule.onNodeWithTag("pageStyle").performClick()
+                rule.onNodeWithTag("verseToggle").performClick()
+                back()
+            }
         }
         step("playlist") {
             tab("Playlist")

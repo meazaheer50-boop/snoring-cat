@@ -310,7 +310,7 @@ fun DuaApp(vm: DuaViewModel = viewModel(), launchDuaId: String? = null, onLaunch
                     title = { Text("Welcome to Daily Dua", style = DuaType.title, color = Tokens.colors.ink) },
                     text = {
                         Text(
-                            "Not all 114 surahs are in the app yet. For now you can read and listen to Al-Mulk, Al-Waqi\u2019ah, Al-Kahf, Ya-Sin, Ar-Rahman, Ad-Dhuha, Al-Ikhlas and An-Nas, along with the daily duas and the 99 Names. More surahs will be added in future updates.",
+                            "Not all 114 surahs are in the app yet. For now you can read and listen to Al-Mulk, Al-Waqi\u2019ah, Al-Kahf, Ya-Sin, Ar-Rahman, Al-Fatihah, the last two verses of Al-Baqarah, Ad-Dhuha, Al-Kafirun, Al-Ikhlas, Al-Falaq and An-Nas, along with the daily duas and the 99 Names. More surahs will be added in future updates.",
                             style = DuaType.body, color = Tokens.colors.inkMuted,
                         )
                     },

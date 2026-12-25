@@ -76,7 +76,7 @@ Adding a surah: follow `ADDING_SURAHS.md`.
 
 ## Waiting on Zaheer
 
-1. Audio and SRT for more surahs (Al-Falaq, As-Sajdah, Al-Fatihah and Al-Kafirun were suggested). He is preparing them.
+1. Audio for more surahs (As-Sajdah was suggested). Al-Fatihah, Al-Falaq, Al-Kafirun and Al-Baqarah 285-286 were added 25 Dec 2026.
 2. A photo of his mosque's timetable, for prayer times (the biggest missing feature) and reminders tied to prayers.
 3. Whether screen-off counting works on his Huawei.
 
