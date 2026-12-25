@@ -226,6 +226,22 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
                     HorizontalDivider(color = c.hairline)
                     SwitchRow("Keep screen on while reading", "Stops the screen from locking in the readers", settings.keepScreenOn, vm::setKeepScreenOn)
                     SwitchRow("Salam greeting at start", "Writes \u201cAs-salamu alaykum\u201d in Arabic when the app opens", settings.salamIntro, vm::setSalamIntro)
+                    HorizontalDivider(color = c.hairline)
+                    Padded {
+                        Text("Islamic date", style = DuaType.body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+                        Text(
+                            "Today shows as ${com.dailydua.tracker.data.IslamicDate.text(java.time.LocalDate.now(), settings.hijriAdjust)}. " +
+                                "It is calculated, so move it by a day or two if the local moon sighting differs.",
+                            style = DuaType.caption,
+                            color = c.inkMuted,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Segmented(
+                            options = listOf("\u22122", "\u22121", "0", "+1", "+2"),
+                            selected = settings.hijriAdjust.coerceIn(-2, 2) + 2,
+                            onSelect = { vm.setHijriAdjust(it - 2) },
+                        )
+                    }
                 }
             }
         }

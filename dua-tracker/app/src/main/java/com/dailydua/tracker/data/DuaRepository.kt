@@ -25,6 +25,8 @@ data class Settings(
     val showTranslation: Boolean = true,
     val keepScreenOn: Boolean = true,
     val salamIntro: Boolean = true,
+    /** Days added to the calculated Islamic date, to match the local moon sighting. */
+    val hijriAdjust: Int = 0,
     /** Mushaf page style: clean pages, or lined ones with a frame. */
     val cleanPages: Boolean = true,
     /** The Quran reader shows mushaf pages rather than flowing text; kept for every surah. */
@@ -43,6 +45,7 @@ class DuaRepository(private val context: Context) {
     private val keepOn = booleanPreferencesKey("keep_screen_on")
     private val salamKey = booleanPreferencesKey("salam_intro")
     private val pagesModeKey = booleanPreferencesKey("pages_mode")
+    private val hijriKey = intPreferencesKey("hijri_adjust")
     private val cleanKey = booleanPreferencesKey("clean_pages")
     private val backgroundKey = stringPreferencesKey("background")
     private val designKey = stringPreferencesKey("background_design")
@@ -65,6 +68,7 @@ class DuaRepository(private val context: Context) {
             showTranslation = p[translation] ?: true,
             keepScreenOn = p[keepOn] ?: true,
             salamIntro = p[salamKey] ?: true,
+            hijriAdjust = p[hijriKey] ?: 0,
             cleanPages = p[cleanKey] ?: true,
             pagesMode = p[pagesModeKey] ?: false,
             background = p[backgroundKey] ?: "emerald",
@@ -96,6 +100,7 @@ class DuaRepository(private val context: Context) {
     suspend fun setShowTransliteration(on: Boolean) { context.store.edit { it[translit] = on } }
     suspend fun setShowTranslation(on: Boolean) { context.store.edit { it[translation] = on } }
     suspend fun setKeepScreenOn(on: Boolean) { context.store.edit { it[keepOn] = on } }
+    suspend fun setHijriAdjust(days: Int) { context.store.edit { it[hijriKey] = days } }
     suspend fun setSalamIntro(on: Boolean) { context.store.edit { it[salamKey] = on } }
     suspend fun setPagesMode(on: Boolean) { context.store.edit { it[pagesModeKey] = on } }
     suspend fun setCleanPages(on: Boolean) { context.store.edit { it[cleanKey] = on } }

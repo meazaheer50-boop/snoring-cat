@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,7 +84,7 @@ fun TodayScreen(ui: UiState, onOpen: (Dua) -> Unit, onFavorite: (String) -> Unit
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "header") {
-            StaggeredEntrance(index = 0) { Header(ui.streak) }
+            StaggeredEntrance(index = 0) { Header(ui.streak, ui.settings.hijriAdjust) }
         }
         item(key = "hero") {
             StaggeredEntrance(index = 1) { Hero(doneCount, daily.size) }
@@ -153,8 +154,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.daySection(
 }
 
 @Composable
-private fun Header(streak: Int) {
+private fun Header(streak: Int, hijriAdjust: Int) {
     val c = Tokens.colors
+    // Read again whenever the app comes back to the front, so the date is never yesterday's.
+    val life by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val today = androidx.compose.runtime.remember(life) { java.time.LocalDate.now() }
+    val date = today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH))
+    val islamic = com.dailydua.tracker.data.IslamicDate.text(today, hijriAdjust)
     val infinite = rememberInfiniteTransition(label = "streakDotPulse")
     val dotScale by infinite.animateFloat(
         initialValue = 0.85f,
@@ -173,6 +179,12 @@ private fun Header(streak: Int) {
         Column {
             Text("Assalamu alaikum", style = DuaType.caption, color = c.inkMuted)
             Text("Today", style = DuaType.displayMd, color = c.ink)
+            Text(
+                if (islamic.isEmpty()) date else "$islamic\n$date",
+                style = DuaType.caption,
+                color = c.inkMuted,
+                modifier = Modifier.testTag("islamicDate"),
+            )
         }
         Row(
             Modifier

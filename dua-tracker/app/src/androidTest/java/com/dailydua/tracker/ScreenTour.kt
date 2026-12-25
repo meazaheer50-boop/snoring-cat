@@ -356,6 +356,18 @@ class ScreenTour {
             shot("20b_reminder_dropdown", 1000)
             back()
             rule.onNodeWithText("Cancel").performClick()
+            // Moving the Islamic date in Settings shows on Today.
+            scrollTo("Islamic date")
+            rule.onNodeWithText("\u22121").performScrollTo().performClick()
+            shot("20c_islamic_date", 900)
+            tab("Today")
+            rule.waitForIdle()
+            shot("20d_today_islamic_date", 900)
+            val expected = com.dailydua.tracker.data.IslamicDate.text(java.time.LocalDate.now(), -1)
+            rule.onAllNodesWithText(expected, substring = true).onFirst().assertExists()
+            check(com.dailydua.tracker.data.IslamicDate.text(java.time.LocalDate.of(2026, 6, 16), 0) == "1 Muharram 1448")
+            tab("Settings")
+            rule.onNodeWithText("0").performScrollTo().performClick()
         }
         step("dark") {
             scrollTo("Dark")
