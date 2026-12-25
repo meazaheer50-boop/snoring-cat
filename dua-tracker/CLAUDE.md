@@ -82,3 +82,11 @@ Adding a surah: follow `ADDING_SURAHS.md`.
 
 Ideas offered, not yet chosen: Ramadan section (about 8 Feb 2027), home screen widget,
 sharing a dua as a picture, qibla.
+
+## iPhone version and shared code (26 Dec 2026)
+
+- `../dua-ios` builds the same app for iPhone from these files; read its `README.md` before editing. Android-only code
+  lives in the `platform` package here (`Platform.kt`, `PlatformUi.kt`, `AutoBackup`, `ZikrCounterService`, `SalamIntro`...).
+- `data/Day.kt` replaces `java.time.LocalDate`; the UI tour checks it against the phone's calendar.
+- The Silk background was removed at his request (too close to Dunes). Dunes is the default, also for anyone who had Silk.
+- Both apps can be compiled in the sandbox: the Android SDK installs from dl.google.com with `sdkmanager`.

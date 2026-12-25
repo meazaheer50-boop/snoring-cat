@@ -1,6 +1,5 @@
 package com.dailydua.tracker
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,7 +11,6 @@ import com.dailydua.tracker.playback.PlayerHub
 import com.dailydua.tracker.playback.ZikrCounter
 import com.dailydua.tracker.reminders.Notifications
 import com.dailydua.tracker.ui.DuaApp
-import com.dailydua.tracker.ui.LocalAskNotifications
 import platform.UIKit.UIStatusBarStyle
 import platform.UIKit.UIViewController
 
@@ -32,9 +30,9 @@ fun mainViewController(): UIViewController {
             }
         },
     ) {
-        CompositionLocalProvider(LocalAskNotifications provides { Notifications.ask() }) {
-            DuaApp(launchDuaId = launchDuaId, onLaunchHandled = { launchDuaId = null })
-        }
+        // LocalAskNotifications stays empty: playing audio needs no permission on iPhone, and
+        // ReminderScheduler asks when a reminder is turned on.
+        DuaApp(launchDuaId = launchDuaId, onLaunchHandled = { launchDuaId = null })
     }
     StatusBar.controller = controller
     return controller

@@ -32,6 +32,7 @@ object ReminderScheduler {
     fun schedule(context: AppContext, r: Reminder) {
         cancel(context, r)
         if (!r.enabled || r.days and 127 == 0) return
+        Notifications.ask() // iOS shows the question only the first time
         val content = UNMutableNotificationContent().apply {
             setTitle(r.label.ifBlank { "Time for your dua" })
             val dua = SampleDuas.all.firstOrNull { it.id == r.duaId }?.title
