@@ -1,0 +1,84 @@
+# Daily Dua: context for the next chat
+
+Read this before changing anything. Last updated 25 Dec 2026.
+
+## The project
+
+Zaheer's Android app of duas, adhkar and selected surahs. He shares the APK with friends.
+Repo `meazaheer50-boop/snoring-cat`, branch **`dua-tracker`**, folder `dua-tracker/`, package `com.dailydua.tracker`.
+Kotlin 2.0.20, Compose (BOM 2024.09.03), Material 3, media3, DataStore, minSdk 26, targetSdk 35.
+
+**How he works:** short messages, often with a phone screenshot. He wants the change built, tested and the
+`DailyDua.apk` file sent in the chat, with a short, honest summary. His phone is a Huawei Nova 10.
+
+## What he asked for (do not undo)
+
+- Liquid glass look; faith-themed backgrounds. Aurora, Fajr, Ink, Tawaf and Candle were removed on request.
+- Opening: a plain page where a pen writes the salam, slow and minimalist, with a switch in Settings.
+- Quran pages in **both** styles, Clean (default) and Lined, with a switch. Pages or Text is remembered.
+- Page view of a short surah shows only that surah. Heart in the bottom bar. Brightness button: light, mid, dark.
+- Zikr counts with volume down, also with the screen off.
+- Backup is local, automatic, and restores without prompting.
+- Benefits is a clear button, lighter than Start reading.
+- First run says that not all 114 surahs are included.
+
+## Code map (`app/src/main/java/com/dailydua/tracker/`)
+
+| File | What it does |
+|---|---|
+| `data/Dua.kt` | `Dua` model, the daily duas and the audio readers. `SampleDuas.all` joins everything. |
+| `data/Adhkar.kt`, `LifeDuas.kt`, `MoreDuas.kt` | The library. **`LifeDuas.kt` is generated: edit `tools/build_duas.py`.** |
+| `data/<Name>Data.kt` | Timed lines for each recitation. |
+| `data/Mushaf.kt` | Surahs in the Quran tab: page counts for both styles, benefits. |
+| `data/DuaRepository.kt` | DataStore: settings, progress, reminders, last page and last verse, backup JSON. |
+| `data/AutoBackup.kt` | Local automatic backup and restore. |
+| `data/IslamicDate.kt` | Umm al-Qura date with a day adjustment. |
+| `playback/ZikrCounter.kt` | Shared counts and the screen-off counting service. |
+| `ui/DuaSheet.kt` | Dua sheet and tap counter. Buttons must stay visible for long duas. |
+| `ui/QuranScreen.kt` | Surah cards and the reader (pages and text). |
+| `ui/DuaReaderScreen.kt` | Reader that follows the audio line by line. |
+| `ui/Components.kt`, `BackgroundStyles.kt` | Glass components, backgrounds, tab bar. |
+| `app/src/androidTest/.../ScreenTour.kt` | The UI tour. Extend it with every feature. |
+
+Adding a surah: follow `ADDING_SURAHS.md`.
+
+## Religious text: rules
+
+- **Never type Arabic from memory.** Quran comes from the `quran-json` npm package (Tanzil Uthmani). Hadith comes from
+  `github.com/fawazahmed0/hadith-api` (`editions/ara-<book>.min.json`), or Hisnul Muslim (`github.com/wafaaelmaandy/Hisn-Muslim-Json`).
+- Show the reference, and say so when scholars differ on the grade.
+- SRT files or captions are for timing only, never for wording.
+- State of the checks: all hadith adhkar compared with the collections. Qunoot and Khatm were typed by ear or from captions and
+  only partly corrected. The English and transliterations are not checked by a scholar.
+  Seven Khatm lines were corrected from meaning and should be heard: 5:46, 7:18, 7:44, 12:09, 14:05, 14:37, 14:50.
+
+## Build and test (no Android SDK in the sandbox; GitHub Actions only)
+
+- `dua-android.yml` builds on push and updates the pre-release `dua-tracker-latest` with `DailyDua.apk`.
+- `dua-ui-test.yml` runs the tour on an emulator and pushes screenshots to branch `dua-ui-shots`.
+- After pushing: `sh dua-tracker/tools/check_ci.sh <folder>`. About 9 minutes. Look at the screenshots, not only the result.
+- `gh release` commands are blocked. Fetch the APK with:
+  `id=$(gh api repos/meazaheer50-boop/snoring-cat/releases/tags/dua-tracker-latest --jq '.assets[]|select(.name=="DailyDua.apk")|.id')`
+  then `gh api -H "Accept: application/octet-stream" repos/meazaheer50-boop/snoring-cat/releases/assets/$id > DailyDua.apk`
+- Signing uses repo secrets `DUA_KEYSTORE_B64` and `DUA_KEYSTORE_PASSWORD`. Never commit keys. A new key would stop updates installing.
+- Commit as `Claude <noreply@anthropic.com>`. No force-push. A "push negotiation failed" warning is harmless.
+- Put `[skip ci]` in the message for documentation-only commits.
+
+## Lessons
+
+- **Screen-off volume keys:** Android 13+ gives them to a remote-volume media session only when casting. The service plays
+  silence, reads the media volume every 40 ms, counts each step down and puts the volume back. Volume broadcasts arrive
+  late and merged on a busy phone, so do not rely on them. The tour presses the key as root (`tools/press_volume.sh`).
+- Sheet text takes `weight(1f, fill = false)`; a fixed height pushed Close off his screen.
+- The text view saves a verse, not a scroll offset, so it survives size changes.
+- Clear focus after a search, or the first Back press is swallowed.
+- Use `hide_error_dialogs` in the emulator, or launcher pop-ups fail the tour.
+
+## Waiting on Zaheer
+
+1. Audio and SRT for more surahs (Al-Falaq, As-Sajdah, Al-Fatihah and Al-Kafirun were suggested). He is preparing them.
+2. A photo of his mosque's timetable, for prayer times (the biggest missing feature) and reminders tied to prayers.
+3. Whether screen-off counting works on his Huawei.
+
+Ideas offered, not yet chosen: Ramadan section (about 8 Feb 2027), free tasbih with own target, home screen widget,
+sharing a dua as a picture, qibla.

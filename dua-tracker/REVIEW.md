@@ -1,18 +1,10 @@
-# Review before release
+# Text to check with someone knowledgeable
 
-The text of Dua Qunoot (data/QunootData.kt) was transcribed from the Ommah TV video "Du'a Sheikh Mishary Al Afasy ARABIC TEXT", and the timings follow that video's audio. The video's own subtitles are informal, so the Arabic needs checking by someone who knows the dua before you share the app.
-
-Known problems in the source subtitles (kept as shown, not corrected):
-- Line starting `وَجَعل هل وارِث مِنّا` looks garbled.
-- `وَأَذِلَّالشِّرْكَ` has two words run together.
-- Several lines have missing or inconsistent vowel marks (for example `انت`, `انزل`).
-- The English and Arabic are out of step in a few places (around "no need of ours", and "not with punishment" after the rain lines).
-- A line at about 8:44 is cut off by the frame edge in places; check `وَمَاتُوا عَلى ذَلِك` and nearby lines.
-
-The five short duas in data/Dua.kt are sample content and also need checking.
-
-## Cross-check with the YouTube captions (11-min dua)
-The captions matched the transcribed lines almost everywhere. Corrected from them: the garbled line now reads "وَاجْعَلْهُ الْوَارِثَ مِنَّا", the joined words "وَأَذِلَّ الشِّرْكَ" were split, and "مُبْتَلًى" was fixed. Please still have the text checked by someone who knows the dua.
-
-## Dua Khatm al-Quran (17-min video)
-The video has no on-screen text. The Arabic comes from YouTube's automatic captions: no vowel marks, no translation, and possible mis-hearings. Line timings are the caption start times (about 1 second accurate). Treat this text as a draft and verify it.
+- **Dua al-Qunoot** (`QunootData.kt`): typed by ear from a video. On 25 Dec 2026, 35 lines were corrected for spelling or
+  translation. Some lines still lack vowel marks.
+- **Dua on completing the Quran** (`KhatmData.kt`): from automatic captions, without vowel marks. Seven lines were corrected
+  from their meaning and need to be heard against the audio: 5:46, 7:18, 7:44, 12:09, 14:05, 14:37 and 14:50.
+- **Janazah guide** (`JanazahData.kt`): the salawat and main duas match the collections. Not found in them: the short dua for a
+  child, and "wa jalla thana'uk" in the Thana.
+- **English and transliterations** of the adhkar and duas: written for the app, not checked by a scholar.
+- **Hadith Arabic**: compared with the collections named under each dua on 25 Dec 2026.
