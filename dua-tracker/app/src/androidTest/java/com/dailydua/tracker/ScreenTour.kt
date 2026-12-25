@@ -317,6 +317,7 @@ class ScreenTour {
             shot("13g_kahf_text_left", 900)
             back()
             val left = continueLabel()
+            rule.onNodeWithText("Continue · verse", substring = true).performScrollTo()
             shot("13h_continue_verse", 900)
             rule.onNodeWithText("Continue · verse", substring = true).performClick()
             shot("13i_kahf_text_resumed", 1800)
