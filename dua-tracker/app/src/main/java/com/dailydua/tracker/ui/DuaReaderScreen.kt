@@ -126,7 +126,10 @@ fun DuaReaderScreen(
         if (current >= 0 && playing) listState.animateScrollToItem(current + 1, scrollOffset = -160)
     }
 
-    GlassBackground {
+    // Stands still while the page slides up.
+    var arriving by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(420); arriving = false }
+    GlassBackground(hold = arriving) {
         Column(
             Modifier
                 .fillMaxSize()

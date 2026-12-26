@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -312,6 +313,12 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
 private fun DesignCard(id: String, label: String, style: BackgroundStyle, selected: Boolean, onClick: () -> Unit) {
     val c = Tokens.colors
     val shape = RoundedCornerShape(18.dp)
+    // The pictures are drawn one after another once the page has slid in, so opening Settings stays quick.
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(320L + 30L * backgroundDesigns.indexOfFirst { it.first == id })
+        ready = true
+    }
     Column(
         Modifier
             .testTag("design_$id")
@@ -326,6 +333,7 @@ private fun DesignCard(id: String, label: String, style: BackgroundStyle, select
                 .size(width = 78.dp, height = 132.dp)
                 .clip(shape)
                 .border(if (selected) 2.5.dp else 1.dp, if (selected) c.brand else c.border, shape),
+            ready = ready,
         )
         Spacer(Modifier.height(6.dp))
         Text(

@@ -38,6 +38,7 @@ val backgroundDesigns = listOf(
     "hira" to "Mountain",
     "moon" to "Moonlight",
     "hilal" to "Crescent",
+    "hilal0" to "Classic crescent",
     "kaaba" to "Kaaba",
     "madinah" to "Madinah",
     "quds" to "Al-Quds",
@@ -52,8 +53,7 @@ val backgroundDesigns = listOf(
     "sakura" to "Sakura",
     "palms" to "Palms",
     "rain" to "Rain",
-    "veil" to "Veil",
-    "contour" to "Contour",
+    "plain" to "Plain",
 )
 
 val LocalBackgroundDesign = compositionLocalOf { "dunes" }

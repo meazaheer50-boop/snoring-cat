@@ -104,3 +104,9 @@ sharing a dua as a picture, qibla.
 
 - `PlayerHub.state` ticks four times a second. Screens use `rememberPlayer()` (no position); only the seek bar and the time text follow the position. Read animated values inside draw or `graphicsLayer`, not while composing.
 - The UI test uses the plain Android image (`target: default`). On 26 Dec Google's services in the `google_apis` image overloaded the emulator: even a build that had passed twice then hung. If the tour stops, look at `live_tail.txt` and `host.txt` on `dua-ui-shots`.
+
+## Designs and smooth navigation (26 Dec 2026, evening)
+
+- Removed Veil and Contour (do not bring back). Added Classic crescent (`hilal0`, the first Crescent) and Plain (nothing drawn). The waves in both Crescents must move without the player.
+- He noticed that navigation had become less smooth. The background is now kept as a finished picture (offscreen layer), stands still while screens change or a reader covers it (`GlassBackground(hold)`), and moves at half rate on 90/120 Hz. A glass surface has one animation, not five. Settings previews are drawn once, after the page has slid in.
+- `dua-perf.yml` measures tab switching against an older commit; run it before and after anything that touches the glass or the background.

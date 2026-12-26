@@ -101,7 +101,9 @@ fun DuaApp(vm: DuaViewModel = duaViewModel(), launchDuaId: String? = null, onLau
           LocalBackgroundStyle provides BackgroundStyle.byId(ui.settings.background),
           LocalBackgroundDesign provides designOrDefault(ui.settings.design),
       ) {
-        GlassBackground {
+        // The background stands still while screens change and while a reader covers it.
+        var moving by remember { mutableStateOf(false) }
+        GlassBackground(hold = moving) {
             var tab by rememberSaveable { mutableStateOf(0) }
             // The opening salam plays once per start; the first-run notice waits until it has finished.
             var salamDone by rememberSaveable { mutableStateOf(false) }
@@ -124,6 +126,12 @@ fun DuaApp(vm: DuaViewModel = duaViewModel(), launchDuaId: String? = null, onLau
             val readerDua = openDua?.takeIf { it.lines.isNotEmpty() }
             val sheetDua = openDua?.takeIf { it.lines.isEmpty() }
             val readerOpen = readerDua != null || readingSurah != null
+
+            LaunchedEffect(tab, readerOpen) {
+                moving = true
+                kotlinx.coroutines.delay(420)
+                moving = readerOpen
+            }
 
             // Stop the screen from locking while a reader is open, if the setting is on.
             val keepOn = ui.settings.keepScreenOn && readerOpen

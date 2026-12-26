@@ -1,0 +1,62 @@
+name: Dua Tracker speed check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dua-tracker]
+    paths:
+      - '.github/workflows/dua-perf.yml'
+      - 'dua-tracker/tools/perf.sh'
+
+permissions:
+  contents: write
+
+env:
+  BEFORE: 97d9d46762fa2328bf88437c630725d5aff6b920
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 60
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build both versions
+        run: |
+          (cd dua-tracker && gradle :app:assembleDebug -q --console=plain) && cp dua-tracker/app/build/outputs/apk/debug/app-debug.apk after.apk
+          git worktree add ../before "$BEFORE"
+          (cd ../before/dua-tracker && gradle :app:assembleDebug -q --console=plain) && cp ../before/dua-tracker/app/build/outputs/apk/debug/app-debug.apk before.apk
+      - name: Measure
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          working-directory: dua-tracker
+          script: |
+            sh tools/perf.sh ../before.apk before 2>&1 | tee ../perf.txt
+            sh tools/perf.sh ../after.apk after 2>&1 | tee -a ../perf.txt
+            sh tools/perf.sh ../before.apk before2 2>&1 | tee -a ../perf.txt
+            sh tools/perf.sh ../after.apk after2 2>&1 | tee -a ../perf.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf
+          path: |
+            perf.txt
+            perf_*.png

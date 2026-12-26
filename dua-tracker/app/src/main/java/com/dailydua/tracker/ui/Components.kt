@@ -86,6 +86,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.animation.core.animate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -232,6 +234,14 @@ fun StaggeredEntrance(
     }
 }
 
+/** The colours of one glass surface. */
+private data class GlassPaint(val top: Color, val bottom: Color, val rimTop: Color, val rimBottom: Color, val rim: Dp) {
+    fun towards(o: GlassPaint, k: Float) = GlassPaint(
+        lerp(top, o.top, k), lerp(bottom, o.bottom, k), lerp(rimTop, o.rimTop, k), lerp(rimBottom, o.rimBottom, k),
+        androidx.compose.ui.unit.lerp(rim, o.rim, k),
+    )
+}
+
 @Composable
 fun Modifier.glassSurface(
     shape: Shape = RoundedCornerShape(24.dp),
@@ -274,23 +284,22 @@ fun Modifier.glassSurface(
         GlassVariant.ELEVATED -> if (dark) lerp(c.surface200, c.surface100, 0.3f).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.55f)
         else -> if (dark) lerp(c.surface200, c.surface100, 0.3f).copy(alpha = 0.80f) else Color.White.copy(alpha = 0.66f)
     }
-    val colorSpec = tween<Color>(durationMillis = 360, easing = FastOutSlowInEasing)
-    val fillTop by animateColorAsState(targetFillTop, colorSpec, label = "glassFillTop")
-    val fillBottom by animateColorAsState(targetFillBottom, colorSpec, label = "glassFillBottom")
-    val borderTop by animateColorAsState(targetBorderTop, colorSpec, label = "glassBorderTop")
-    val borderBottom by animateColorAsState(targetBorderBottom, colorSpec, label = "glassBorderBottom")
-    val animatedBorderWidth by animateDpAsState(
-        targetValue = borderWidth,
-        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
-        label = "glassBorderWidth",
-    )
+    // The tint is laid over the frosting once, so each surface is one coat of paint and not two.
+    val target = GlassPaint(targetFillTop.compositeOver(frost), targetFillBottom.compositeOver(frost), targetBorderTop, targetBorderBottom, borderWidth)
+    var paint by remember { mutableStateOf(target) }
+    // One animation per surface, and only when its look changes; a screen holds dozens of these.
+    LaunchedEffect(target) {
+        val from = paint
+        if (from != target) animate(0f, 1f, animationSpec = tween(320, easing = FastOutSlowInEasing)) { k, _ -> paint = from.towards(target, k) }
+    }
+    val borderTop = paint.rimTop
+    val borderBottom = paint.rimBottom
 
     return this
         .clip(shape)
-        .background(frost)
         .background(
             brush = Brush.linearGradient(
-                colors = listOf(fillTop, fillBottom),
+                colors = listOf(paint.top, paint.bottom),
                 start = Offset(0f, 0f),
                 end = Offset(900f, 900f),
             ),
@@ -323,7 +332,7 @@ fun Modifier.glassSurface(
             }
         }
         .border(
-            width = animatedBorderWidth,
+            width = paint.rim,
             // Specular rim: bright on the top-left and bottom-right edges, nearly gone between them,
             // sized to each surface so a wide bar and a small chip catch light the same way.
             brush = remember(borderTop, borderBottom) { object : ShaderBrush() {
@@ -347,9 +356,16 @@ fun Modifier.glassSurface(
 /** True when the user has turned animations off in the phone settings. */
 @Composable
 fun rememberReduceMotion(): Boolean {
+    LocalReduceMotion.current?.let { return it }
     val context = appContext()
     return remember { reduceMotion(context) }
 }
+
+/** The answer above, asked once for the whole app and not by every button. */
+private val LocalReduceMotion = androidx.compose.runtime.staticCompositionLocalOf<Boolean?> { null }
+
+/** Where the background's clock has got to, so a reader opening on top carries on from the same moment. */
+private var sharedClock = 0L
 
 /**
  * Living background behind the glass: drifting light orbs, a slow aurora ribbon, a faint rotating
@@ -357,20 +373,24 @@ fun rememberReduceMotion(): Boolean {
  * screen content above is not recomposed every frame.
  */
 @Composable
-fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
+fun GlassBackground(hold: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     val c = Tokens.colors
     val reduceMotion = rememberReduceMotion()
     // One clock drives every wave at the display's full refresh rate; it stops while the app is in the background.
-    var clock by remember { mutableLongStateOf(0L) }
+    // While [hold] is true it stands still: the picture stays as it is and all the power goes to the moving screens.
+    var clock by remember { mutableLongStateOf(sharedClock) }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    LaunchedEffect(reduceMotion) {
-        if (reduceMotion) return@LaunchedEffect
+    val still = reduceMotion || hold || LocalBackgroundDesign.current == "plain" || !LocalBackgroundStyle.current.waves
+    LaunchedEffect(still) {
+        if (still) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             // Counted from when the screen opened, so the numbers stay small and the motion stays smooth.
             val start = withFrameNanos { it } - clock * 1_000_000L
             while (true) {
                 val n = withFrameNanos { it }
-                clock = (n - start) / 1_000_000L
+                val now = (n - start) / 1_000_000L
+                // On 90 and 120 Hz screens every second frame is enough for movement this slow, at half the work.
+                if (now - clock >= 13L) { clock = now; sharedClock = now }
             }
         }
     }
@@ -397,7 +417,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .background(Brush.verticalGradient(listOf(bgTop, bgMid, bgBot))),
     ) {
         // Own layer: the moving background redraws without re-drawing the screens on top, and vice versa.
-        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+        // It is kept as a finished picture, so frames where it does not change cost almost nothing.
+        Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
             if (!style.waves) return@Canvas
             // With animations off, one still moment is drawn.
             val ms = if (reduceMotion) 31000L else clock
@@ -407,7 +428,9 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 soften(design, bgMid)
             }
         }
-        Box(Modifier.fillMaxSize().graphicsLayer()) { content() }
+        androidx.compose.runtime.CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+            Box(Modifier.fillMaxSize().graphicsLayer()) { content() }
+        }
     }
 }
 

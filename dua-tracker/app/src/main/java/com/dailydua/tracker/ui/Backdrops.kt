@@ -12,6 +12,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.PointMode
@@ -98,12 +100,12 @@ class Backdrop(
     }
 
     fun draw(design: String) {
+        // Only the page colour.
+        if (design == "plain") return
         cache.fit(Size(w, h))
         orb(orbB, w * (0.90f + 0.05f * dA), h * (0.08f + 0.03f * dB), w * 0.70f * (1f + 0.22f * voice))
         orb(orbA, w * (0.06f + 0.06f * dB), h * (0.30f + 0.04f * dA), w * 0.78f * (1f + 0.18f * voice))
         when (design) {
-            "contour" -> contour()
-            "veil" -> veil()
             "rain" -> rain()
             "moon" -> moonOverSea()
             "layl" -> nightSky()
@@ -112,6 +114,7 @@ class Backdrop(
             "girih" -> girih()
             "lanterns" -> lanterns()
             "hilal" -> crescent()
+            "hilal0" -> classicCrescent()
             "tasbih" -> tasbih()
             "minarets" -> minarets()
             "madinah" -> madinah()
@@ -158,6 +161,7 @@ class Backdrop(
 
     /** Quietens the bright pictures behind a page of text; [base] is the page colour. Previews skip this. */
     fun soften(design: String, base: Color) {
+        if (design == "plain") return
         val k = when (design) {
             "quds", "mushaf" -> pick(0.36f, 0.22f)
             "madinah", "minarets", "palms" -> pick(0.28f, 0.18f)
@@ -206,53 +210,6 @@ class Backdrop(
             val x = w * (-0.2f + 1.4f * p); val y = h * (0.66f + 0.30f * rnd(i, 67) + 0.010f * sin(p * 14f + i))
             val len = w * (0.06f + 0.10f * rnd(i, 68)); val a = sin(p * PI.toFloat()) * pick(0.34f, 0.85f)
             drawLine(Brush.linearGradient(listOf(cream.a(0f), cream.a(a)), Offset(x - len, y), Offset(x, y)), Offset(x - len, y), Offset(x, y), 1.4f * density, StrokeCap.Round)
-        }
-    }
-
-    private fun contour() {
-        // Map lines around two slow hills: rings close in the middle and open out toward the edges.
-        val cols = listOf(orbA, orbC, orbB)
-        for (g in 0 until 2) {
-            val cx = w * (if (g == 0) 0.22f + 0.03f * dA else 0.86f + 0.03f * dB)
-            val cy = h * (if (g == 0) 0.30f else 0.74f)
-            for (j in 0 until 9) {
-                // The rings travel outward, one step at a time, so the map seems to breathe.
-                val step = (ms % 9000L) / 9000f
-                val r = w * (0.03f + 0.085f * (j + step))
-                val p = Path()
-                for (i in 0..80) {
-                    val a = i / 80f * TAU
-                    val wob = 1f + 0.10f * sin(a * 3f + t + (j + step) * 0.22f + g) + 0.06f * (1f + 2f * voice) * sin(a * 5f - 2f * t + (j + step) * 0.35f)
-                    val x = cx + r * wob * cos(a) * 1.05f
-                    val y = cy + r * wob * sin(a) * 1.25f
-                    if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
-                }
-                p.close()
-                val main = (j - (ms / 9000L).toInt()).mod(4) == 0
-                val fade = if (j == 0) step else if (j == 8) 1f - step else 1f
-                drawPath(p, cols[((j - (ms / 9000L).toInt()).mod(12) / 2 + g) % 3].x((if (main) 2.6f else 1.5f) * (1f - 0.065f * (j + step)) * fade), style = Stroke((if (main) 1.8f else 1f) * density))
-            }
-        }
-    }
-
-    private fun veil() {
-        // Sheer cloth hung in soft pleats, stirring in a slow breeze.
-        val n = 11
-        for (i in 0 until n) {
-            val u = (i + 0.5f) / n
-            val col = when (i % 3) { 0 -> orbA; 1 -> orbC; else -> orbB }
-            val sway = w * 0.075f * (1f + 1.2f * voice)
-            fun x(edge: Float, v: Float) = w * (u + edge * (0.055f + 0.035f * v)) + sway * v * sin(t * 2f + u * 5f + v * 2.6f)
-            val p = Path()
-            p.moveTo(x(-1f, 0f), -2f)
-            for (k in 1..14) p.lineTo(x(-1f, k / 14f), h * k / 14f)
-            for (k in 14 downTo 0) p.lineTo(x(1f, k / 14f), h * k / 14f)
-            p.close()
-            val a = col.x(1.25f + 0.5f * sin(t + i * 1.3f) + voice)
-            val mid = x(0f, 0.5f)
-            drawPath(p, Brush.horizontalGradient(listOf(a.a(0f), a, a.x(0.3f)), mid - w * 0.09f, mid + w * 0.09f))
-            val fold = Path().apply { moveTo(x(0.15f, 0f), 0f); for (k in 1..14) lineTo(x(0.15f, k / 14f), h * k / 14f) }
-            drawPath(fold, Color.White.a(pick(0.07f, 0.45f)), style = Stroke(1.2f * density))
         }
     }
 
@@ -587,9 +544,38 @@ class Backdrop(
         val g = 0.6f + 0.4f * wave(3.2f)
         orb(cream.a(0.4f * g), mx + r * 1.05f, my - r * 0.35f, r * 0.8f)
         sparkle(mx + r * 1.05f, my - r * 0.35f, r * (0.20f + 0.07f * g), if (dark) Color.White else gold)
-        hill(h * 0.71f, h * 0.030f, 0.45f, 1.0f, 0.4f, 0f, shade.a(pick(0.30f, 0.13f)), crest.x(0.7f), 0.4f, 0.8f)
-        hill(h * 0.80f, h * 0.034f, 0.60f, 1.3f, 2.6f, 0f, shade.a(pick(0.45f, 0.17f)), crest.x(0.6f), 0.4f, 0.8f)
-        hill(h * 0.90f, h * 0.026f, 0.80f, 1.6f, 4.4f, 0f, shade.a(pick(0.60f, 0.22f)), crest.x(0.5f), 0.4f, 0.9f)
+        // The hills roll like slow waves, each against the one behind it.
+        hill(h * (0.71f + 0.010f * dA), h * 0.034f, 0.55f, 1.1f, 0.4f, 2f, if (dark) lerp(style.b, Color.Black, 0.62f).a(0.62f) else shade.a(0.13f), crest.x(1.3f), 0.4f, 0.8f)
+        hill(h * (0.80f + 0.010f * dB), h * 0.036f, 0.70f, 1.4f, 2.6f, -2f, if (dark) lerp(style.a, Color.Black, 0.62f).a(0.72f) else shade.a(0.17f), crest.x(1.3f), 0.4f, 0.8f)
+        hill(h * (0.90f + 0.008f * dA), h * 0.028f, 0.90f, 1.7f, 4.4f, 2f, if (dark) lerp(style.a, Color.Black, 0.45f).a(0.80f) else shade.a(0.22f), crest.x(1.2f), 0.4f, 0.8f)
+    }
+
+    /** The first Crescent: a slim moon with a soft glow over two bands of colour. */
+    private fun classicCrescent() {
+        val mx = w * 0.72f; val my = h * 0.18f; val r = w * 0.10f
+        val glow = style.b.a(pick(0.22f, 0.18f)); val gr = w * (0.6f + 0.2f * voice)
+        drawCircle(Brush.radialGradient(listOf(glow, glow.a(0f)), Offset(mx, my), gr), gr, Offset(mx, my))
+        val moon = cache.keep("hilal0") {
+            Path().apply {
+                op(Path().apply { addOval(Rect(Offset(mx, my), r)) }, Path().apply { addOval(Rect(Offset(mx + r * 0.42f, my - r * 0.22f), r * 0.9f)) }, PathOperation.Difference)
+            }
+        }
+        drawPath(moon, cream.a(pick(0.95f, 0.90f)))
+        ribbon(h * (0.74f + 0.01f * dA), h * 0.05f, 0.5f, 1.1f, 0.4f, 1f, orbB.x(1.8f))
+        ribbon(h * (0.84f + 0.01f * dB), h * 0.045f, 0.65f, 1.4f, 2.6f, -1f, orbA.x(1.8f))
+    }
+
+    /** A band of colour rolling across the lower screen, fading out below. */
+    private fun ribbon(base: Float, ampIn: Float, k1: Float, k2: Float, phase: Float, dir: Float, fillIn: Color) {
+        val amp = ampIn * (1f + 2.4f * voice + 0.25f * play)
+        val fill = fillIn.x(1f + 1.1f * voice)
+        fun y(x: Float): Float { val u = x / w; return base + amp * sin(u * TAU * k1 + dir * t + phase) + amp * 0.45f * sin(u * TAU * k2 - 2f * dir * t + phase * 1.7f) }
+        val top = Path()
+        top.moveTo(0f, y(0f))
+        for (i in 1..40) top.lineTo(w * i / 40f, y(w * i / 40f))
+        val body = Path().apply { addPath(top); lineTo(w, h); lineTo(0f, h); close() }
+        drawPath(body, Brush.verticalGradient(listOf(fill, fill.x(0.25f), fill.a(0f)), startY = base - amp * 1.5f, endY = base + h * 0.30f))
+        drawPath(top, Color.White.a(pick(0.10f, 0.55f)), style = Stroke(1.2f * density))
     }
 
     private fun tasbih() {
@@ -1195,18 +1181,19 @@ class Backdrop(
 
 /** A still picture of a design at any size, for choosing one in Settings. */
 @Composable
-fun BackdropPreview(design: String, style: BackgroundStyle, modifier: Modifier = Modifier) {
+fun BackdropPreview(design: String, style: BackgroundStyle, modifier: Modifier = Modifier, ready: Boolean = true) {
     val c = Tokens.colors
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val cache = remember(design, style, c) { BackdropCache() }
-    Canvas(modifier) {
+    // Kept as a picture once drawn: a row of twenty of these must not be painted again on every frame.
+    Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         // Drawn at phone size and scaled down, so lines and letters keep their proportions.
         val vw = 380f * density
         val k = size.width / vw
         val vh = size.height / k
         clipRect {
             drawRect(Brush.verticalGradient(listOf(style.base(c) ?: c.surface100, style.base(c) ?: c.bgMid, style.base(c) ?: c.surface200)))
-            scale(k, k, Offset.Zero) { Backdrop(this, vw, vh, 31000L, 0f, 0f, style, c, measurer, cache).draw(design) }
+            if (ready) scale(k, k, Offset.Zero) { Backdrop(this, vw, vh, 31000L, 0f, 0f, style, c, measurer, cache).draw(design) }
         }
     }
 }
