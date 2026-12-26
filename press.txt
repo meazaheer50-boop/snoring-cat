@@ -1,0 +1,11 @@
+volume key on /dev/input/event1
+[V] volume is 5 in range [0..15]
+[V] volume is 5 in range [0..15]
+12-26 12:20:34.642   529   633 D MediaSessionService: Adjusting com.dailydua.tracker/zikr (userId=0) by -1. flags=4096, suggestedStream=-2147483648, preferSuggestedStream=false
+12-26 12:20:34.821   529   633 D MediaSessionService: Adjusting com.dailydua.tracker/zikr (userId=0) by 0. flags=4096, suggestedStream=-2147483648, preferSuggestedStream=false
+12-26 12:20:35.405   529   633 D MediaSessionService: Adjusting com.dailydua.tracker/zikr (userId=0) by -1. flags=4096, suggestedStream=-2147483648, preferSuggestedStream=false
+12-26 12:20:35.580   529   633 D MediaSessionService: Adjusting com.dailydua.tracker/zikr (userId=0) by 0. flags=4096, suggestedStream=-2147483648, preferSuggestedStream=false
+12-26 12:20:36.166   529   633 D MediaSessionService: Adjusting com.dailydua.tracker/zikr (userId=0) by -1. flags=4096, suggestedStream=-2147483648, preferSuggestedStream=false
+12-26 12:20:36.333   529   633 D MediaSessionService: Adjusting com.dailydua.tracker/zikr (userId=0) by 0. flags=4096, suggestedStream=-2147483648, preferSuggestedStream=false
+12-26 12:20:36.905   529   633 D MediaSessionService: Adjusting com.dailydua.tracker/zikr (userId=0) by -1. flags=4096, suggestedStream=-2147483648, preferSuggestedStream=false
+12-26 12:20:37.072   529   633 D MediaSessionService: Adjusting com.dailydua.tracker/zikr (userId=0) by 0. flags=4096, suggestedStream=-2147483648, preferSuggestedStream=false
