@@ -43,12 +43,15 @@ jobs:
         run: gradle assembleDebug assembleDebugAndroidTest --no-daemon
 
       - name: Run the screen tour on an emulator
+        timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
           working-directory: dua-tracker
@@ -57,7 +60,11 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell settings put global hide_error_dialogs 1 || true
+            adb shell cmd location set-location-enabled false || true
             adb logcat -c || true
+            # Written as it happens, so there is a log even when the emulator dies.
+            (adb logcat > ../live.txt 2>&1 &)
+            (while sleep 20; do date -u +%T; free -m | sed -n 2p; ps -C qemu-system-x86_64-headless -o rss,pcpu --no-headers; done > ../host.txt 2>&1 &)
             (sh tools/press_volume.sh > ../press.txt 2>&1 &)
             adb shell am instrument -w -e class com.dailydua.tracker.ScreenTour com.dailydua.tracker.test/androidx.test.runner.AndroidJUnitRunner > ../instrument.txt 2>&1 || true
             mkdir -p ../shots
@@ -102,6 +109,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/out
+          tail -c 3000000 live.txt > live_tail.txt || true
+          cp -r host.txt live_tail.txt /tmp/out/ || true
           cp -r shots press.txt instrument.txt logcat.txt reinstall.txt /tmp/out/ 2>/dev/null || true
           cd /tmp/out
           git init -q -b dua-ui-shots
