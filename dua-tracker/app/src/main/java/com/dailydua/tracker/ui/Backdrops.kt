@@ -118,6 +118,7 @@ class Backdrop(
             "kiswah" -> kiswah()
             "kaaba" -> kaaba()
             "mushaf" -> mushaf()
+            "sakura" -> sakura()
             "palms" -> palms()
             "huruf" -> letters()
             else -> dunes()
@@ -823,6 +824,103 @@ class Backdrop(
         palm(w * 0.30f, h * 0.53f, -w * 0.02f, 0.80f, 1.3f)
         palm(w * 0.90f, h * 0.44f, -w * 0.06f, 1.0f, 2.6f)
         hill(h * 0.955f, h * 0.012f, 0.9f, 1.9f, 2.0f, 0f, shade.a(pick(0.92f, 0.42f)), crest.x(0.3f), 0.2f, 1f)
+    }
+
+    private class Tree(val wood: Path, val glow: List<Offset>, val puffs: List<List<Offset>>, val flowers: List<Path>, val hearts: List<Offset>)
+
+    /** Grows the tree once: each limb tapers and splits into thinner ones, and blossom crowds the outer limbs. */
+    private fun growSakura(): Tree {
+        val wood = Path()
+        val glow = mutableListOf<Offset>()
+        val puffs = List(3) { mutableListOf<Offset>() }
+        val spots = mutableListOf<Offset>()
+        val widths = floatArrayOf(0.078f, 0.040f, 0.022f, 0.012f, 0.0065f, 0.003f)
+        var n = 0
+        fun limb(from: Offset, ang: Float, len: Float, level: Int) {
+            val id = n++
+            val bend = (rnd(id, 40) - 0.5f) * (if (level == 0) 0.9f else 0.8f)
+            val mid = Offset(from.x + len * 0.5f * cos(ang - bend), from.y + len * 0.5f * sin(ang - bend))
+            val end = Offset(from.x + len * cos(ang), from.y + len * sin(ang))
+            val r0 = widths[level] * w / 2f; val r1 = widths[level + 1] * w / 2f; val rm = (r0 + r1) / 2f
+            val sx = -sin(ang); val sy = cos(ang)
+            // Down one side and back up the other, so every limb winds the same way and they join cleanly.
+            wood.moveTo(from.x + sx * r0, from.y + sy * r0); wood.quadraticTo(mid.x + sx * rm, mid.y + sy * rm, end.x + sx * r1, end.y + sy * r1)
+            wood.lineTo(end.x + cos(ang) * r1, end.y + sin(ang) * r1)
+            wood.lineTo(end.x - sx * r1, end.y - sy * r1); wood.quadraticTo(mid.x - sx * rm, mid.y - sy * rm, from.x - sx * r0, from.y - sy * r0); wood.close()
+            if (level == 2) glow += end
+            if (level >= 2) {
+                val many = if (level == 2) 20 else 26
+                for (k in 0 until many) {
+                    val u = if (level == 2) 0.35f + 0.65f * k / many else (k + 0.5f) / many
+                    val v = 1f - u
+                    val q = Offset(v * v * from.x + 2f * v * u * mid.x + u * u * end.x, v * v * from.y + 2f * v * u * mid.y + u * u * end.y)
+                    val spin = rnd(id * 31 + k, 44) * TAU; val far = w * 0.085f * rnd(id * 31 + k, 45)
+                    val at = Offset(q.x + far * cos(spin), q.y + far * sin(spin) * 0.85f)
+                    puffs[k % 3] += at
+                    if (k % 7 == 1) spots += at
+                }
+            }
+            if (level == 4) return
+            val kids = if (level < 2) 3 else 2
+            for (k in 0 until kids) {
+                val spread = k / (kids - 1f) - 0.5f
+                val turn = ang + spread * (if (level == 0) 1.20f else 1.65f - 0.15f * level) + (rnd(id * 5 + k, 42) - 0.5f) * 0.40f
+                // Limbs reach outward and level off, as cherry trees do.
+                limb(end, turn + 0.12f * cos(turn), len * (0.64f + 0.16f * rnd(id * 5 + k, 43)), level + 1)
+            }
+        }
+        limb(Offset(w * 0.83f, h * 1.01f), -PI.toFloat() * 0.60f, w * 0.66f, 0)
+        val flowers = List(3) { Path() }
+        val hearts = mutableListOf<Offset>()
+        spots.forEachIndexed { i, c -> if (i % 2 == 0) { flower(flowers[i / 2 % 3], c, w * (0.013f + 0.010f * rnd(i, 48)), rnd(i, 49) * TAU); hearts += c } }
+        return Tree(wood, glow, puffs, flowers, hearts)
+    }
+
+    /** Five notched petals. */
+    private fun flower(p: Path, c: Offset, r: Float, turn: Float) {
+        for (k in 0 until 5) petal(p, c, r, turn + k * TAU / 5f, 0.52f)
+    }
+
+    private fun petal(p: Path, c: Offset, len: Float, ang: Float, wide: Float) {
+        fun at(f: Float, s: Float) = Offset(c.x + len * (f * cos(ang) - s * sin(ang)), c.y + len * (f * sin(ang) + s * cos(ang)))
+        val a = at(0.35f, wide); val b = at(0.95f, wide * 0.9f); val l = at(1f, 0.16f); val m = at(0.88f, 0f); val l2 = at(1f, -0.16f); val b2 = at(0.95f, -wide * 0.9f); val a2 = at(0.35f, -wide)
+        p.moveTo(c.x, c.y); p.cubicTo(a.x, a.y, b.x, b.y, l.x, l.y); p.lineTo(m.x, m.y); p.lineTo(l2.x, l2.y); p.cubicTo(b2.x, b2.y, a2.x, a2.y, c.x, c.y); p.close()
+    }
+
+    private fun sakura() {
+        // A cherry tree in full bloom, letting its petals go on a light wind.
+        val rose = Color(0xFFFF8FB4); val blush = Color(0xFFFFB9D0); val pale = Color(0xFFFFE6EE)
+        val dim = if (dark) 0.34f else 0f
+        orb(rose.a(pick(0.20f, 0.30f) * (1f + 0.6f * voice)), w * 0.62f, h * 0.36f, w * 0.95f)
+        orb(style.b.a(pick(0.12f, 0.14f)), w * 0.20f, h * 0.80f, w * 0.60f)
+        scale(1f, 0.16f, Offset(w * 0.7f, h * 0.985f)) { orb(blush.a(pick(0.38f, 0.75f)), w * 0.70f, h * 0.985f, w * 0.85f) }
+        val tree = cache.keep("sakura") { growSakura() }
+        val night = Color(0xFF2A1018)
+        rotate(0.5f * wave(12f), Offset(w * 0.83f, h)) {
+            for (g in tree.glow) orb(rose.a(pick(0.16f, 0.24f)), g.x, g.y, w * 0.24f)
+            // Blossom behind the limbs, the limbs, then paler blossom and open flowers in front.
+            drawPoints(tree.puffs[0], PointMode.Points, lerp(lerp(rose, Color(0xFFE0608E), 0.35f), night, dim * 1.2f).a(pick(0.80f, 0.55f)), w * 0.044f, StrokeCap.Round)
+            drawPath(tree.wood, Brush.horizontalGradient(if (dark) listOf(Color(0xFF553A40), Color(0xFF2E1B1F)) else listOf(Color(0xFFA68484), Color(0xFF7C5A5A)), w * 0.45f, w))
+            drawPoints(tree.puffs[1], PointMode.Points, lerp(rose, night, dim).a(pick(0.55f, 0.50f)), w * 0.031f, StrokeCap.Round)
+            drawPoints(tree.puffs[2], PointMode.Points, lerp(blush, night, dim * 0.8f).a(pick(0.65f, 0.80f)), w * 0.020f, StrokeCap.Round)
+            tree.flowers.forEachIndexed { i, p -> drawPath(p, lerp(listOf(blush, pale, lerp(rose, blush, 0.4f))[i], night, dim * 0.5f).a(0.95f)) }
+            drawPoints(tree.hearts, PointMode.Points, Color(0xFFD6386F).a(0.75f), w * 0.0065f, StrokeCap.Round)
+        }
+        for (i in 0 until 26) {
+            val near = rnd(i, 50)
+            val prog = (ms * (0.000035f + 0.00004f * near) * (1f + 0.25f * play) + rnd(i, 51)) % 1f
+            // Falling, sliding left on the wind and turning over.
+            val x = w * (1.25f * rnd(i, 52) - 0.45f * prog) + w * 0.05f * sin(prog * 11f + i)
+            val y = h * (0.06f + 0.98f * prog)
+            val flip = 0.35f + 0.65f * abs(sin(prog * 16f + i * 1.3f))
+            val r = w * (0.014f + 0.016f * near) * (1f + 0.3f * voice)
+            val p = Path().apply { petal(this, Offset(x, y), r, prog * 9f + i, 0.55f * flip) }
+            drawPath(p, lerp(if (i % 3 == 0) pale else blush, Color(0xFF2A1018), dim * 0.4f).a((0.55f + 0.4f * near) * sin(prog * PI.toFloat()).coerceAtLeast(0f)))
+        }
+        for (i in 0 until 26) {
+            val c = Offset(w * rnd(i, 53), h * (0.955f + 0.04f * rnd(i, 54)))
+            drawOval((if (i % 2 == 0) blush else rose).a(pick(0.55f, 0.75f)), Offset(c.x - w * 0.010f, c.y - w * 0.004f), Size(w * 0.020f, w * 0.008f))
+        }
     }
 
     private fun letters() {

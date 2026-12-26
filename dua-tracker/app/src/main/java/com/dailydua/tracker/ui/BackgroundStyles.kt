@@ -49,6 +49,7 @@ val backgroundDesigns = listOf(
     "tasbih" to "Tasbih",
     "kiswah" to "Kiswah",
     "huruf" to "Letters",
+    "sakura" to "Sakura",
     "palms" to "Palms",
     "rain" to "Rain",
     "veil" to "Veil",

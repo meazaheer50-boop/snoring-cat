@@ -134,7 +134,7 @@ final class ScreenTour: XCTestCase {
         scrollTo("Dark")
         tap("Dark")
         shot("17_settings_dark")
-        for name in ["layl", "madinah"] {
+        for name in ["madinah", "sakura"] {
             swipeDesigns(to: "design_\(name)")
             tap("design_\(name)")
             shot("17_design_\(name)")
