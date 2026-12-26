@@ -103,3 +103,4 @@ sharing a dua as a picture, qibla.
 ## Playing without stutter (26 Dec 2026)
 
 - `PlayerHub.state` ticks four times a second. Screens use `rememberPlayer()` (no position); only the seek bar and the time text follow the position. Read animated values inside draw or `graphicsLayer`, not while composing.
+- The UI test uses the plain Android image (`target: default`). On 26 Dec Google's services in the `google_apis` image overloaded the emulator: even a build that had passed twice then hung. If the tour stops, look at `live_tail.txt` and `host.txt` on `dua-ui-shots`.
