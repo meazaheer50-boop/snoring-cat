@@ -65,9 +65,10 @@ class ScreenTour {
         }
     }
 
-    private fun shot(name: String, settleMs: Long = 900) {
+    private fun shot(name: String, settleMs: Long = 900, idle: Boolean = true) {
         dismissSystemDialogs()
-        rule.waitForIdle()
+        // While a recitation plays, the seek bar keeps moving, and a slow emulator never comes to rest.
+        if (idle) rule.waitForIdle()
         Thread.sleep(settleMs)
         val bmp = inst.uiAutomation.takeScreenshot() ?: return
         val dir = File(inst.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() }
@@ -83,7 +84,7 @@ class ScreenTour {
             block()
         } catch (t: Throwable) {
             android.util.Log.e("ScreenTour", "Step $name failed", t)
-            shot("ERR_$name")
+            shot("ERR_$name", idle = false)
             throw t
         }
     }
@@ -266,7 +267,7 @@ class ScreenTour {
             shot("07_qunoot_reader")
             rule.onNodeWithTag("play").performClick()
             Thread.sleep(6000)
-            shot("08_qunoot_playing")
+            shot("08_qunoot_playing", idle = false)
             // The background reads this value to move with the voice.
             val samples = (0 until 40).map {
                 Thread.sleep(100)
