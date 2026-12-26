@@ -15,6 +15,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import com.dailydua.tracker.data.two
 import com.dailydua.tracker.platform.*
 import androidx.compose.foundation.background
@@ -112,7 +115,7 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             backgroundDesigns.forEach { (id, label) ->
-                                Pill(text = label, filled = designOrDefault(settings.design) == id) { vm.setDesign(id) }
+                                DesignCard(id, label, BackgroundStyle.byId(settings.background), designOrDefault(settings.design) == id) { vm.setDesign(id) }
                             }
                         }
                         Spacer(Modifier.height(18.dp))
@@ -300,6 +303,36 @@ fun SettingsScreen(ui: UiState, vm: DuaViewModel) {
             onSave = { ask(); vm.saveReminder(it); editing = null },
             onDelete = { vm.deleteReminder(r); editing = null },
             onDismiss = { editing = null },
+        )
+    }
+}
+
+/** A small picture of a background design, in the chosen colours, with its name below. */
+@Composable
+private fun DesignCard(id: String, label: String, style: BackgroundStyle, selected: Boolean, onClick: () -> Unit) {
+    val c = Tokens.colors
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier
+            .testTag("design_$id")
+            .bounceClick(role = androidx.compose.ui.semantics.Role.RadioButton, onClickLabel = "Use this background", onClick = onClick)
+            .semantics { this.selected = selected },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BackdropPreview(
+            id,
+            style,
+            Modifier
+                .size(width = 78.dp, height = 132.dp)
+                .clip(shape)
+                .border(if (selected) 2.5.dp else 1.dp, if (selected) c.brand else c.border, shape),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            label,
+            style = DuaType.caption.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+            color = if (selected) c.brand else c.ink,
+            maxLines = 1,
         )
     }
 }

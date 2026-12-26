@@ -50,6 +50,18 @@ final class ScreenTour: XCTestCase {
         XCTFail("Could not scroll to: \(text)")
     }
 
+    /// Moves along the row of background previews until one is on the screen.
+    private func swipeDesigns(to id: String) {
+        for _ in 0..<4 { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))) }
+        let row = find("design_dunes").frame.midY
+        for _ in 0..<12 {
+            let f = find(id).frame
+            if f.midX > 40, f.midX < app.frame.width - 40 { return }
+            let y = row / app.frame.height
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: y)), withVelocity: .fast, thenHoldForDuration: 0.3)
+        }
+    }
+
     func testTour() {
         app.launch()
         shot("00_salam", wait: 2.5)
@@ -122,6 +134,11 @@ final class ScreenTour: XCTestCase {
         scrollTo("Dark")
         tap("Dark")
         shot("17_settings_dark")
+        for name in ["layl", "madinah"] {
+            swipeDesigns(to: "design_\(name)")
+            tap("design_\(name)")
+            shot("17_design_\(name)")
+        }
         tap("Today")
         shot("18_today_dark")
 

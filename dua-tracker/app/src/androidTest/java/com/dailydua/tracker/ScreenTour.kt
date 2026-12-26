@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -439,14 +440,21 @@ class ScreenTour {
             scrollTo("Dark")
             rule.onNodeWithText("Dark").performClick()
             shot("21_settings_dark", 1200)
-            // Every background design, so each one is seen to draw without crashing.
-            for (name in listOf("Dunes", "Contour", "Veil", "Rain", "Moonlight", "Embers", "Mihrab", "Lanterns",
-                "Crescent", "Tasbih", "Minarets", "Kiswah", "Kaaba", "Dome", "Palms", "Letters")) {
-                rule.onNodeWithText(name).performScrollTo().performClick()
-                shot("d_" + name.lowercase(), 900)
+            // Every background design, seen behind the Today page. The previews sit in a row inside the
+            // page, so bring the row into view first, then the design within it.
+            for ((id, name) in com.dailydua.tracker.ui.backgroundDesigns) {
+                rule.onNodeWithText("Appearance").performScrollTo()
+                rule.onNodeWithTag("design_$id").performScrollTo().performClick()
+                rule.waitForIdle()
+                rule.onNodeWithTag("design_$id").assertIsSelected()
+                if (id == "dunes") shot("21b_design_previews", 900)
+                tab("Today")
+                shot("d_" + name.lowercase().replace(' ', '_'), 700)
+                tab("Settings")
             }
-            check(rule.onAllNodesWithText("Silk").fetchSemanticsNodes().isEmpty()) { "Silk is still in the list" }
-            rule.onNodeWithText("Dunes").performScrollTo().performClick()
+            for (gone in listOf("Silk", "Dome", "Embers")) check(rule.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty()) { "$gone is still in the list" }
+            rule.onNodeWithText("Appearance").performScrollTo()
+            rule.onNodeWithTag("design_dunes").performScrollTo().performClick()
             rule.waitForIdle()
             tab("Today")
             shot("22_today_dark", 1500)

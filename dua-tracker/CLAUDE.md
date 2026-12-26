@@ -90,3 +90,7 @@ sharing a dua as a picture, qibla.
 - `data/Day.kt` replaces `java.time.LocalDate`; the UI tour checks it against the phone's calendar.
 - The Silk background was removed at his request (too close to Dunes). Dunes is the default, also for anyone who had Silk.
 - Both apps can be compiled in the sandbox: the Android SDK installs from dl.google.com with `sdkmanager`.
+- Backgrounds were redrawn on 26 Dec 2026 at his request: all designs live in `ui/Backdrops.kt` (class `Backdrop`), the list in
+  `ui/BackgroundStyles.kt`. Dome and Embers were removed; Night sky, Mountain, Madinah, Al-Quds, Mushaf and Tilework added.
+  Settings shows a picture of each (`BackdropPreview`). Shapes that do not move go through `BackdropCache`.
+  Designs he has turned down, do not bring back: Ripple, Fireflies, Aurora, Fajr, Ink, Tawaf, Candle, Silk, Dome, Embers.
