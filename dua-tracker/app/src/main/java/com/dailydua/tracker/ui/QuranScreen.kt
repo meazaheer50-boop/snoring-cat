@@ -433,6 +433,8 @@ private fun MushafReaderBody(
                         state = pager,
                         reverseLayout = true,
                         userScrollEnabled = !zoomed,
+                        // The pages on either side are loaded ahead, so a swipe never lands on a blank page.
+                        beyondViewportPageCount = 1,
                         modifier = Modifier.fillMaxSize(),
                     ) { page ->
                         MushafPage(surah, page, cleanPages, onZoomChange = { zoomed = it }, onTap = { if (!fullscreen) chrome = !chrome })

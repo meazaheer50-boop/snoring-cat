@@ -31,7 +31,7 @@ Kotlin 2.0.20, Compose (BOM 2024.09.03), Material 3, media3, DataStore, minSdk 2
 | `data/<Name>Data.kt` | Timed lines for each recitation. |
 | `data/Mushaf.kt` | Surahs in the Quran tab: page counts for both styles, benefits. |
 | `data/DuaRepository.kt` | DataStore: settings, progress, reminders, last page and last verse, backup JSON. |
-| `data/AutoBackup.kt` | Local automatic backup and restore. |
+| `platform/AutoBackup.kt` | Local automatic backup and restore. |
 | `data/IslamicDate.kt` | Umm al-Qura date with a day adjustment. |
 | `playback/ZikrCounter.kt` | Shared counts and the screen-off counting service. |
 | `ui/DuaSheet.kt` | Dua sheet and tap counter. Buttons must stay visible for long duas. |
@@ -52,7 +52,7 @@ Adding a surah: follow `ADDING_SURAHS.md`.
   only partly corrected. The English and transliterations are not checked by a scholar.
   Seven Khatm lines were corrected from meaning and should be heard: 5:46, 7:18, 7:44, 12:09, 14:05, 14:37, 14:50.
 
-## Build and test (no Android SDK in the sandbox; GitHub Actions only)
+## Build and test (compile in the sandbox, test and release on GitHub Actions)
 
 - `dua-android.yml` builds on push and updates the pre-release `dua-tracker-latest` with `DailyDua.apk`.
 - `dua-ui-test.yml` runs the tour on an emulator and pushes screenshots to branch `dua-ui-shots`.
