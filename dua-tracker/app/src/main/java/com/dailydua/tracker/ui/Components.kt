@@ -394,7 +394,10 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             // With animations off, one still moment is drawn.
             val ms = if (reduceMotion) 31000L else clock
             val voice = if (reduceMotion) 0f else AudioLevel.level * playGain
-            Backdrop(this, size.width, size.height, ms, voice, playGain, style, c, textMeasurer, cache).draw(design)
+            Backdrop(this, size.width, size.height, ms, voice, playGain, style, c, textMeasurer, cache).run {
+                draw(design)
+                soften(design, bgMid)
+            }
         }
         Box(Modifier.fillMaxSize().graphicsLayer()) { content() }
     }
@@ -421,6 +424,11 @@ fun Modifier.shimmerSweep(periodMs: Int = 6500): Modifier {
     }
 }
 
+/** For text that sits straight on the background: a soft halo in the page colour keeps it readable. */
+@Composable
+fun androidx.compose.ui.text.TextStyle.onPicture() =
+    copy(shadow = androidx.compose.ui.graphics.Shadow(Tokens.colors.surface100, Offset.Zero, blurRadius = 14f))
+
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, badge: String? = null) {
     val c = Tokens.colors
@@ -429,7 +437,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier, badge: String? = n
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text, style = DuaType.label.copy(fontSize = 13.sp, letterSpacing = 0.1.sp), color = c.inkMuted)
+        Text(text, style = DuaType.label.copy(fontSize = 13.sp, letterSpacing = 0.1.sp).onPicture(), color = c.inkMuted)
         if (badge != null) {
             Box(
                 Modifier
@@ -537,7 +545,8 @@ fun DuaRow(dua: Dua, done: Boolean, favorite: Boolean = false, onFavorite: (() -
                 Box(
                     Modifier
                         .clip(CircleShape)
-                        .background(c.hairline)
+                        // Solid enough to keep small text readable over a bright background picture.
+                        .background(if (c.isDark) c.surface100.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.55f))
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(dua.tag, style = DuaType.caption, color = c.inkMuted)

@@ -177,11 +177,11 @@ private fun Header(streak: Int, hijriAdjust: Int) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column {
-            Text("Assalamu alaikum", style = DuaType.caption, color = c.inkMuted)
+            Text("Assalamu alaikum", style = DuaType.caption.onPicture(), color = c.inkMuted)
             Text("Today", style = DuaType.displayMd, color = c.ink)
             Text(
                 if (islamic.isEmpty()) date else "$islamic\n$date",
-                style = DuaType.caption,
+                style = DuaType.caption.onPicture(),
                 color = c.inkMuted,
                 modifier = Modifier.testTag("islamicDate"),
             )

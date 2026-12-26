@@ -125,6 +125,19 @@ class Backdrop(
         }
     }
 
+    /** Quietens the bright pictures behind a page of text; [base] is the page colour. Previews skip this. */
+    fun soften(design: String, base: Color) {
+        val k = when (design) {
+            "quds", "mushaf" -> pick(0.55f, 0.35f)
+            "madinah", "minarets", "palms" -> pick(0.45f, 0.30f)
+            "kaaba" -> pick(0.40f, 0.55f)
+            "sakura", "lanterns", "moon" -> pick(0.36f, 0.28f)
+            "girih", "tasbih" -> pick(0.30f, 0.25f)
+            else -> 0.10f
+        }
+        drawRect(base.a(k), Offset.Zero, Size(w, h))
+    }
+
     /** A hill line across the screen, filled below. [crest] is the light along its top edge. */
     private fun hill(base: Float, ampIn: Float, k1: Float, k2: Float, phase: Float, dir: Float, fill: Color, crest: Color, depth: Float = 0.30f, floor: Float = 0f) {
         val amp = ampIn * (1f + 2.2f * voice + 0.25f * play)

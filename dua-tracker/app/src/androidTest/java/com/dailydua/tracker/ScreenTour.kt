@@ -453,6 +453,17 @@ class ScreenTour {
                 shot("d_" + name.lowercase().replace(' ', '_'), 700)
                 tab("Settings")
             }
+            // A few in the light theme, where a dark picture could hide dark text.
+            rule.onNodeWithText("Light").performScrollTo().performClick()
+            for (id in listOf("kaaba", "quds", "sakura", "layl")) {
+                rule.onNodeWithText("Appearance").performScrollTo()
+                rule.onNodeWithTag("design_$id").performScrollTo().performClick()
+                rule.waitUntil(5000) { runCatching { rule.onNodeWithTag("design_$id").assertIsSelected() }.isSuccess }
+                tab("Today")
+                shot("e_light_$id", 700)
+                tab("Settings")
+            }
+            rule.onNodeWithText("Dark").performScrollTo().performClick()
             for (gone in listOf("Silk", "Dome", "Embers")) check(rule.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty()) { "$gone is still in the list" }
             rule.onNodeWithText("Appearance").performScrollTo()
             rule.onNodeWithTag("design_dunes").performScrollTo().performClick()
