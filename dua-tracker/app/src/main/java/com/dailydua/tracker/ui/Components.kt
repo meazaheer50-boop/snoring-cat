@@ -716,7 +716,7 @@ fun SwitchVisual(checked: Boolean) {
         label = "switchThumbScale",
     )
     val thumbColor by animateColorAsState(
-        targetValue = if (checked) c.onBrand else c.inkMuted.copy(alpha = 0.65f),
+        targetValue = if (checked) (if (c.isDark) c.brand else c.onBrand) else c.inkMuted.copy(alpha = 0.65f),
         animationSpec = tween(240),
         label = "switchThumbColor",
     )

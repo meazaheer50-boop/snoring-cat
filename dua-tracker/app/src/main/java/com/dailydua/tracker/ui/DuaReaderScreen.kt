@@ -193,7 +193,7 @@ fun DuaReaderScreen(
                         Text(
                             label,
                             style = DuaType.caption.copy(fontWeight = FontWeight.Bold),
-                            color = if (done) c.brand else c.onBrand,
+                            color = if (done) c.brand else if (c.isDark) c.ink else c.onBrand,
                         )
                     }
                 }

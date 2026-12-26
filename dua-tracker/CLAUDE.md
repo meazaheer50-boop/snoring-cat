@@ -94,3 +94,8 @@ sharing a dua as a picture, qibla.
   `ui/BackgroundStyles.kt`. Dome and Embers were removed; Night sky, Mountain, Madinah, Al-Quds, Mushaf, Tilework and Sakura (his idea) added.
   Settings shows a picture of each (`BackdropPreview`). Shapes that do not move go through `BackdropCache`.
   Designs he has turned down, do not bring back: Ripple, Fireflies, Aurora, Fajr, Ink, Tawaf, Candle, Silk, Dome, Embers.
+
+## Motion and solid glass (26 Dec 2026)
+
+- Zaheer asked for motion in every background and for cards and buttons that are less transparent. Every design must visibly change within about 1.5 s; the test phone has animations off, so motion is checked by comparing drawn frames.
+- `glassSurface` draws a solid `frost` under its tint so text reads over any picture. On `GlassVariant.EMERALD` in the dark theme use `c.ink` for text, not `c.onBrand` (dark on dark).

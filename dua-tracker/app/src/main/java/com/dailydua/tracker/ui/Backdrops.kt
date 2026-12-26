@@ -540,7 +540,7 @@ class Backdrop(
     private fun lanterns() {
         // Ramadan lanterns on their chains, coloured glass lit from inside.
         val xs = floatArrayOf(0.13f, 0.39f, 0.64f, 0.88f)
-        val drops = floatArrayOf(0.17f, 0.29f, 0.13f, 0.23f)
+        val drops = floatArrayOf(0.31f, 0.13f, 0.21f, 0.27f)
         val sizes = floatArrayOf(1.0f, 1.25f, 0.85f, 1.1f)
         for (i in 0 until 4) {
             val px = w * xs[i]; val ly = h * drops[i]; val s = w * 0.062f * sizes[i]
