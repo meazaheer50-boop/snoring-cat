@@ -1,5 +1,12 @@
 package com.dailydua.tracker.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.dailydua.tracker.platform.BackHandler
 import com.dailydua.tracker.platform.appContext
 import com.dailydua.tracker.platform.ioDispatcher
@@ -99,19 +106,21 @@ fun DuaReaderScreen(
 ) {
     val c = Tokens.colors
     val context = appContext()
-    val ps by PlayerHub.state.collectAsStateWithLifecycle()
+    val ps by rememberPlayer()
     val available = remember(dua.id) { PlayerHub.hasAudio(context, dua) }
     val ask = LocalAskNotifications.current
     val fileDuration by produceState(0L, dua.id) {
         value = withContext(ioDispatcher) { PlayerHub.assetDurationMs(context, dua) }
     }
     val isThis = ps.mediaId == dua.id
-    val positionMs = if (isThis) ps.positionMs.toInt() else 0
     val playing = isThis && ps.isPlaying
-    val started = isThis
     BackHandler(onBack = onClose)
 
-    val current = if (!started) -1 else dua.lines.indexOfLast { it.startMs <= positionMs }
+    // Only the line number is observed here: the position ticks four times a second, and rebuilding the whole
+    // screen for each tick is what makes scrolling stutter while a recitation plays.
+    val current by remember(dua.id) {
+        PlayerHub.state.map { p -> if (p.mediaId != dua.id) -1 else dua.lines.indexOfLast { it.startMs <= p.positionMs } }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(-1)
     val listState = rememberLazyListState()
     LaunchedEffect(current) {
         if (current >= 0 && playing) listState.animateScrollToItem(current + 1, scrollOffset = -160)
@@ -350,18 +359,9 @@ fun DuaReaderScreen(
                         )
                         .padding(horizontal = 18.dp, vertical = 12.dp),
                 ) {
-                    Slider(
-                        value = positionMs.toFloat().coerceIn(0f, duration.toFloat()),
-                        onValueChange = { PlayerHub.playFrom(dua, it.toLong()) },
-                        valueRange = 0f..duration.toFloat(),
-                        colors = SliderDefaults.colors(
-                            thumbColor = c.brand,
-                            activeTrackColor = c.brand,
-                            inactiveTrackColor = c.border.copy(alpha = 0.4f),
-                        ),
-                    )
+                    PositionSlider(dua, duration)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(clock(positionMs), style = DuaType.caption, color = c.inkMuted, modifier = Modifier.width(56.dp))
+                        PositionText(dua)
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                             PlayButton(playing) {
                                 ask()
@@ -378,52 +378,61 @@ fun DuaReaderScreen(
     }
 }
 
-/** 3-bar mini equalizer indicator that animates when recitation audio is actively playing. */
+/** The seek bar. It alone follows the position, so a tick redraws the bar and nothing else. */
+@Composable
+private fun PositionSlider(dua: Dua, duration: Int) {
+    val c = Tokens.colors
+    val ps by PlayerHub.state.collectAsStateWithLifecycle()
+    val positionMs = if (ps.mediaId == dua.id) ps.positionMs else 0L
+    Slider(
+        value = positionMs.toFloat().coerceIn(0f, duration.toFloat()),
+        onValueChange = { PlayerHub.playFrom(dua, it.toLong()) },
+        valueRange = 0f..duration.toFloat(),
+        colors = SliderDefaults.colors(
+            thumbColor = c.brand,
+            activeTrackColor = c.brand,
+            inactiveTrackColor = c.border.copy(alpha = 0.4f),
+        ),
+    )
+}
+
+@Composable
+private fun PositionText(dua: Dua) {
+    val text by remember(dua.id) {
+        PlayerHub.state.map { clock(if (it.mediaId == dua.id) it.positionMs.toInt() else 0) }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(clock(0))
+    Text(text, style = DuaType.caption, color = Tokens.colors.inkMuted, modifier = Modifier.width(56.dp))
+}
+
+/** Three small bars that move while the recitation plays. The movement is read only while drawing. */
 @Composable
 private fun RecitingEqualizer(playing: Boolean) {
     val c = Tokens.colors
+    if (!playing) {
+        EqualizerBars(c.brand) { floatArrayOf(0.4f, 0.65f, 0.4f) }
+        return
+    }
     val infinite = rememberInfiniteTransition(label = "equalizer")
-    val bar1 by infinite.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 380, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "eqBar1",
+    @Composable
+    fun bar(from: Float, to: Float, ms: Int) = infinite.animateFloat(
+        initialValue = from,
+        targetValue = to,
+        animationSpec = infiniteRepeatable(tween(ms, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "eqBar",
     )
-    val bar2 by infinite.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.30f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 310, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "eqBar2",
-    )
-    val bar3 by infinite.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 440, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "eqBar3",
-    )
-    val heights = if (playing) listOf(bar1, bar2, bar3) else listOf(0.4f, 0.65f, 0.4f)
-    Row(
-        modifier = Modifier.height(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        heights.forEach { frac ->
-            Box(
-                Modifier
-                    .width(3.dp)
-                    .height((14f * frac).dp)
-                    .clip(CircleShape)
-                    .background(c.brand),
-            )
+    val bar1 = bar(0.35f, 1f, 380)
+    val bar2 = bar(1f, 0.30f, 310)
+    val bar3 = bar(0.45f, 0.95f, 440)
+    EqualizerBars(c.brand) { floatArrayOf(bar1.value, bar2.value, bar3.value) }
+}
+
+@Composable
+private fun EqualizerBars(color: Color, heights: () -> FloatArray) {
+    Canvas(Modifier.size(width = 14.dp, height = 14.dp)) {
+        val w = 3.dp.toPx()
+        heights().forEachIndexed { i, frac ->
+            val h = size.height * frac
+            drawRoundRect(color, Offset(i * 5.5.dp.toPx(), (size.height - h) / 2f), Size(w, h), CornerRadius(w / 2f))
         }
     }
 }
@@ -432,7 +441,7 @@ private fun RecitingEqualizer(playing: Boolean) {
 private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
     val c = Tokens.colors
     val infinite = rememberInfiniteTransition(label = "playHalo")
-    val haloScale by infinite.animateFloat(
+    val haloScale = infinite.animateFloat(
         initialValue = 1f,
         targetValue = 1.22f,
         animationSpec = infiniteRepeatable(
@@ -451,8 +460,8 @@ private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
             Modifier
                 .size(56.dp)
                 .graphicsLayer {
-                    scaleX = if (playing) haloScale else 1f
-                    scaleY = if (playing) haloScale else 1f
+                    scaleX = if (playing) haloScale.value else 1f
+                    scaleY = if (playing) haloScale.value else 1f
                     alpha = haloAlpha
                 }
                 .clip(CircleShape)

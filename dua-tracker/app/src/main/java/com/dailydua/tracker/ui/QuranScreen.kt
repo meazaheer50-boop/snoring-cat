@@ -146,7 +146,7 @@ fun QuranScreen(ui: UiState, onRead: (MushafSurah) -> Unit, onOpenDua: (String) 
 @Composable
 private fun NamesCard(onOpenDua: (String) -> Unit) {
     val c = Tokens.colors
-    val ps by PlayerHub.state.collectAsStateWithLifecycle()
+    val ps by rememberPlayer()
     val dua = SampleDuas.all.first { it.id == "names99" }
     val playing = ps.mediaId == dua.id && ps.isPlaying
     val ask = LocalAskNotifications.current
@@ -218,7 +218,7 @@ private fun BenefitsLabel(open: Boolean) {
 @Composable
 private fun SurahCard(s: MushafSurah, place: String?, onRead: (MushafSurah) -> Unit) {
     val c = Tokens.colors
-    val ps by PlayerHub.state.collectAsStateWithLifecycle()
+    val ps by rememberPlayer()
     val dua = SampleDuas.all.firstOrNull { it.id == s.audioDuaId }
     val playingThis = dua != null && ps.mediaId == dua.id && ps.isPlaying
     val ask = LocalAskNotifications.current
@@ -386,7 +386,7 @@ private fun MushafReaderBody(
     SystemBarsHidden(fullscreen)
     val savePage by androidx.compose.runtime.rememberUpdatedState(onPageChange)
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.drop(1).collect { savePage(it) } }
-    val ps by PlayerHub.state.collectAsStateWithLifecycle()
+    val ps by rememberPlayer()
     val dua = SampleDuas.all.firstOrNull { it.id == surah.audioDuaId }
     val playingThis = dua != null && ps.mediaId == dua.id && ps.isPlaying
     val ask = LocalAskNotifications.current

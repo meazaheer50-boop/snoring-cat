@@ -822,11 +822,17 @@ fun ReminderButton(onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 44.d
     }
 }
 
+/** What is playing, without the position. The position ticks four times a second; most screens do not need it. */
+@Composable
+fun rememberPlayer(): androidx.compose.runtime.State<PlayerHub.PState> = remember {
+    PlayerHub.state.map { it.copy(positionMs = 0) }.distinctUntilChanged()
+}.collectAsStateWithLifecycle(remember { PlayerHub.state.value.copy(positionMs = 0) })
+
 /** Repeat control: choose how many rounds to play. Shows the current round while playing. */
 @Composable
 fun RepeatButton(modifier: Modifier = Modifier, alwaysLabel: Boolean = false) {
     val c = Tokens.colors
-    val ps by com.dailydua.tracker.playback.PlayerHub.state.collectAsStateWithLifecycle()
+    val ps by rememberPlayer()
     var open by remember { mutableStateOf(false) }
     val on = ps.rounds != 1
     val total = if (ps.rounds == 0) "\u221E" else "${ps.rounds}"

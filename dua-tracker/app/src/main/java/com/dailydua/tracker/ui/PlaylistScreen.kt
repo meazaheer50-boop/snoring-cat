@@ -82,7 +82,7 @@ private fun PillButton(text: String, filled: Boolean, onClick: () -> Unit, modif
 fun PlaylistScreen(ui: UiState, vm: DuaViewModel, onOpen: (Dua) -> Unit) {
     val c = Tokens.colors
     val context = appContext()
-    val ps by PlayerHub.state.collectAsStateWithLifecycle()
+    val ps by rememberPlayer()
     val ask = LocalAskNotifications.current
     val audioDuas = remember { SampleDuas.all.filter { PlayerHub.hasAudio(context, it) } }
     val byId = audioDuas.associateBy { it.id }
@@ -188,7 +188,7 @@ fun PlaylistScreen(ui: UiState, vm: DuaViewModel, onOpen: (Dua) -> Unit) {
 @Composable
 fun MiniPlayer(onOpen: (Dua) -> Unit) {
     val c = Tokens.colors
-    val ps by PlayerHub.state.collectAsStateWithLifecycle()
+    val ps by rememberPlayer()
     val dua = SampleDuas.all.firstOrNull { it.id == ps.mediaId } ?: return
     Row(
         Modifier

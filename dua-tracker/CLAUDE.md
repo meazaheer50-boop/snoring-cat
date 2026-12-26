@@ -99,3 +99,7 @@ sharing a dua as a picture, qibla.
 
 - Zaheer asked for motion in every background and for cards and buttons that are less transparent. Every design must visibly change within about 1.5 s; the test phone has animations off, so motion is checked by comparing drawn frames.
 - `glassSurface` draws a solid `frost` under its tint so text reads over any picture. On `GlassVariant.EMERALD` in the dark theme use `c.ink` for text, not `c.onBrand` (dark on dark).
+
+## Playing without stutter (26 Dec 2026)
+
+- `PlayerHub.state` ticks four times a second. Screens use `rememberPlayer()` (no position); only the seek bar and the time text follow the position. Read animated values inside draw or `graphicsLayer`, not while composing.
