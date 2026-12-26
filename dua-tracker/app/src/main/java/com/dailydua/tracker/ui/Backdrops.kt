@@ -267,7 +267,7 @@ class Backdrop(
             val glow = 0.5f + 0.5f * sin(t * 4f + i * 1.9f)
             val x = w * (0.06f + 0.88f * rnd(i, 12)); val y = h * (0.03f + 0.90f * rnd(i, 13))
             orb((if (i % 3 == 0) style.b else style.c).a(pick(0.30f, 0.26f) * glow), x, y, w * 0.055f)
-            sparkle(x, y, w * (0.013f + 0.012f * glow + 0.01f * voice), (if (dark) Color.White else lerp(style.b, Color.Black, 0.1f)).a(0.55f + 0.4f * glow))
+            sparkle(x, y, w * (0.013f + 0.012f * glow + 0.01f * voice), (if (dark) Color.White else lerp(style.b, Color.Black, 0.1f)).a(0.40f + 0.35f * glow))
         }
         val cycle = (ms % 11000L) / 11000f
         if (cycle < 0.10f) {
@@ -343,7 +343,7 @@ class Backdrop(
         val py = h * 0.475f
         val lit = 1f + 0.9f * voice
         orb(style.b.a(pick(0.34f, 0.36f) * lit), px, py, w * 0.95f)
-        orb(cream.a(pick(0.30f, 0.80f) * lit), px, py, w * 0.36f)
+        orb(cream.a(pick(0.20f, 0.80f) * lit), px, py, w * 0.36f)
         for (i in 0 until 8) {
             val ang = -PI.toFloat() * (0.10f + 0.80f * i / 7f) + 0.03f * sin(t * 2f + i)
             val len = h * (0.34f + 0.16f * rnd(i, 18)) * (0.85f + 0.15f * sin(t * 3f + i * 1.7f) + 0.35f * voice)

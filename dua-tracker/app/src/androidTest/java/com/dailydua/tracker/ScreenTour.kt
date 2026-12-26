@@ -446,7 +446,8 @@ class ScreenTour {
                 rule.onNodeWithText("Appearance").performScrollTo()
                 rule.onNodeWithTag("design_$id").performScrollTo().performClick()
                 rule.waitForIdle()
-                rule.onNodeWithTag("design_$id").assertIsSelected()
+                // The choice is saved first and shown after that.
+                rule.waitUntil(5000) { runCatching { rule.onNodeWithTag("design_$id").assertIsSelected() }.isSuccess }
                 if (id == "dunes") shot("21b_design_previews", 900)
                 tab("Today")
                 shot("d_" + name.lowercase().replace(' ', '_'), 700)
