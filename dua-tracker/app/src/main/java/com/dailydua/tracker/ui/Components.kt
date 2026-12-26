@@ -551,11 +551,13 @@ fun DuaRow(dua: Dua, done: Boolean, favorite: Boolean = false, onFavorite: (() -
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Box(
-                    Modifier
+                    // Dark cards need a backing under the small text. Light cards are already white, where a white
+                    // pill cannot be seen and only pushes the text out of line with the title.
+                    if (c.isDark) Modifier
                         .clip(CircleShape)
-                        // Solid enough to keep small text readable over a bright background picture.
-                        .background(if (c.isDark) c.surface100.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.55f))
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                        .background(c.surface100.copy(alpha = 0.50f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                    else Modifier.padding(vertical = 2.dp),
                 ) {
                     Text(dua.tag, style = DuaType.caption, color = c.inkMuted)
                 }
