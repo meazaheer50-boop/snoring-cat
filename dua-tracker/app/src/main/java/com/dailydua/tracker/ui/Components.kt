@@ -93,6 +93,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -267,6 +268,12 @@ fun Modifier.glassSurface(
     }
     val hl = c.glassHighlight
     val dark = c.isDark
+    // Frosting under the tint. The background pictures move and have fine detail, so the glass must hide
+    // enough of them for the letters on top to be read at a glance.
+    val frost = when (variant) {
+        GlassVariant.ELEVATED -> if (dark) lerp(c.surface200, c.surface100, 0.3f).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.55f)
+        else -> if (dark) lerp(c.surface200, c.surface100, 0.3f).copy(alpha = 0.80f) else Color.White.copy(alpha = 0.66f)
+    }
     val colorSpec = tween<Color>(durationMillis = 360, easing = FastOutSlowInEasing)
     val fillTop by animateColorAsState(targetFillTop, colorSpec, label = "glassFillTop")
     val fillBottom by animateColorAsState(targetFillBottom, colorSpec, label = "glassFillBottom")
@@ -280,6 +287,7 @@ fun Modifier.glassSurface(
 
     return this
         .clip(shape)
+        .background(frost)
         .background(
             brush = Brush.linearGradient(
                 colors = listOf(fillTop, fillBottom),

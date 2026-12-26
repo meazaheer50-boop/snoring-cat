@@ -70,9 +70,10 @@ class Backdrop(
     private val orbA = if (custom) style.a.copy(alpha = if (dark) 0.28f else 0.22f) else colors.orbPrimary
     private val orbB = if (custom) style.b.copy(alpha = if (dark) 0.20f else 0.18f) else colors.orbSecondary
     private val orbC = if (custom) style.c.copy(alpha = if (dark) 0.20f else 0.16f) else colors.orbTertiary
-    private val dA = sin(ms * TAU / 26000f)
-    private val dB = -sin(ms * TAU / 34000f)
-    private val t = (ms % 36000L) / 36000f * TAU
+    private val dA = sin((ms % 15000L) / 15000f * TAU)
+    private val dB = -sin((ms % 19000L) / 19000f * TAU)
+    /** The common beat of waves, twinkling and drifting: one turn every 18 seconds. */
+    private val t = (ms % 18000L) / 18000f * TAU
     private val cream = Color(0xFFFFF4D6)
 
     /** Silhouette colour: near black at night, a deep tone of the theme by day. */
@@ -125,15 +126,45 @@ class Backdrop(
         }
     }
 
+    /** A small flock crossing the sky, wings beating. Each crossing starts at another height. */
+    private fun birds(n: Int, period: Float, top: Float, bottom: Float, size: Float, col: Color, seed: Int = 0, leftward: Boolean = false) {
+        val beat = ms / (period * 1000f) + rnd(seed, 60)
+        val turn = beat.toInt(); val u = beat - turn
+        val lead = Offset(w * (-0.25f + 1.5f * u), h * (top + (bottom - top) * rnd(turn, 61 + seed)) - h * 0.05f * sin(u * PI.toFloat()))
+        val p = Path()
+        for (i in 0 until n) {
+            // A loose V behind the leader, each bird riding the air a little differently.
+            val row = (i + 1) / 2; val side = if (i % 2 == 0) 1f else -1f
+            var x = lead.x - row * w * (0.055f + 0.02f * rnd(i, 62)); if (leftward) x = w - x
+            val y = lead.y + side * row * h * 0.014f + h * 0.006f * sin(t * 3f + i * 1.4f)
+            val s = w * size * (0.8f + 0.4f * rnd(i, 63))
+            val flap = sin(ms % 100000L * (0.0085f + 0.002f * rnd(i, 64)) + i * 1.9f)
+            p.moveTo(x - s, y - s * 0.55f * flap); p.quadraticTo(x - s * 0.45f, y - s * (0.35f + 0.25f * flap), x, y)
+            p.quadraticTo(x + s * 0.45f, y - s * (0.35f + 0.25f * flap), x + s, y - s * 0.55f * flap)
+        }
+        drawPath(p, col, style = Stroke(w * size * 0.17f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+
+    /** Thin clouds sliding across at different speeds. */
+    private fun clouds(n: Int, top: Float, gap: Float, col: Color, seconds: Float = 34f) {
+        for (k in 0 until n) {
+            val span = seconds * (1f + 0.35f * k)
+            val x = w * (((ms / (span * 1000f)) + k * 0.41f) % 1f * 1.9f - 0.45f)
+            val y = h * (top + gap * k)
+            for ((dx, dy, r) in listOf(Triple(0f, 0f, 0.36f), Triple(0.16f, -0.012f, 0.22f), Triple(-0.17f, 0.008f, 0.20f)))
+                scale(1f, 0.17f, Offset(x + w * dx, y + h * dy)) { orb(col, x + w * dx, y + h * dy, w * r) }
+        }
+    }
+
     /** Quietens the bright pictures behind a page of text; [base] is the page colour. Previews skip this. */
     fun soften(design: String, base: Color) {
         val k = when (design) {
-            "quds", "mushaf" -> pick(0.55f, 0.35f)
-            "madinah", "minarets", "palms" -> pick(0.45f, 0.30f)
-            "kaaba" -> pick(0.40f, 0.55f)
-            "sakura", "lanterns", "moon" -> pick(0.36f, 0.28f)
-            "girih", "tasbih" -> pick(0.30f, 0.25f)
-            else -> 0.10f
+            "quds", "mushaf" -> pick(0.36f, 0.22f)
+            "madinah", "minarets", "palms" -> pick(0.28f, 0.18f)
+            "kaaba" -> pick(0.24f, 0.42f)
+            "sakura", "lanterns", "moon" -> pick(0.20f, 0.16f)
+            "girih", "tasbih" -> pick(0.20f, 0.16f)
+            else -> 0.05f
         }
         drawRect(base.a(k), Offset.Zero, Size(w, h))
     }
@@ -159,6 +190,7 @@ class Backdrop(
         // Three ranges of sand under a low sun, the nearest one with wind ripples.
         orb(style.b.a(pick(0.20f, 0.20f) * (1f + voice)), w * 0.74f, h * 0.60f, w * 0.62f)
         drawCircle(cream.a(pick(0.16f, 0.55f)), w * 0.085f, Offset(w * 0.74f, h * (0.565f + 0.004f * dA)))
+        birds(5, 19f, 0.30f, 0.48f, 0.020f, (if (dark) cream else shade).a(pick(0.45f, 0.55f)))
         hill(h * (0.64f + 0.008f * dA), h * 0.050f, 0.55f, 1.2f, 0.5f, 1f, orbB.x(1.9f), crest, floor = 0.10f)
         hill(h * (0.76f + 0.008f * dB), h * 0.050f, 0.7f, 1.5f, 2.4f, -1f, orbC.x(2.0f), crest, floor = 0.15f)
         hill(h * (0.88f + 0.008f * dA), h * 0.040f, 0.9f, 1.8f, 4.1f, 1f, orbA.x(2.2f), crest, floor = 0.30f)
@@ -167,6 +199,13 @@ class Backdrop(
             val p = Path()
             for (i in 0..30) { val u = i / 30f; val yy = y0 + h * 0.006f * sin(u * TAU * 1.6f + t + j * 0.7f); if (i == 0) p.moveTo(0f, yy) else p.lineTo(w * u, yy) }
             drawPath(p, crest.x(0.45f - 0.06f * j), style = Stroke(1f * density))
+        }
+        // Sand lifted off the ridges by the wind, in low streaks.
+        for (i in 0 until 14) {
+            val p = (ms * (0.00009f + 0.00006f * rnd(i, 65)) + rnd(i, 66)) % 1f
+            val x = w * (-0.2f + 1.4f * p); val y = h * (0.66f + 0.30f * rnd(i, 67) + 0.010f * sin(p * 14f + i))
+            val len = w * (0.06f + 0.10f * rnd(i, 68)); val a = sin(p * PI.toFloat()) * pick(0.34f, 0.85f)
+            drawLine(Brush.linearGradient(listOf(cream.a(0f), cream.a(a)), Offset(x - len, y), Offset(x, y)), Offset(x - len, y), Offset(x, y), 1.4f * density, StrokeCap.Round)
         }
     }
 
@@ -177,18 +216,21 @@ class Backdrop(
             val cx = w * (if (g == 0) 0.22f + 0.03f * dA else 0.86f + 0.03f * dB)
             val cy = h * (if (g == 0) 0.30f else 0.74f)
             for (j in 0 until 9) {
-                val r = w * (0.07f + 0.085f * j)
+                // The rings travel outward, one step at a time, so the map seems to breathe.
+                val step = (ms % 9000L) / 9000f
+                val r = w * (0.03f + 0.085f * (j + step))
                 val p = Path()
                 for (i in 0..80) {
                     val a = i / 80f * TAU
-                    val wob = 1f + 0.10f * sin(a * 3f + t + j * 0.22f + g) + 0.06f * (1f + 2f * voice) * sin(a * 5f - 2f * t + j * 0.35f)
+                    val wob = 1f + 0.10f * sin(a * 3f + t + (j + step) * 0.22f + g) + 0.06f * (1f + 2f * voice) * sin(a * 5f - 2f * t + (j + step) * 0.35f)
                     val x = cx + r * wob * cos(a) * 1.05f
                     val y = cy + r * wob * sin(a) * 1.25f
                     if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
                 }
                 p.close()
-                val main = j % 4 == 0
-                drawPath(p, cols[(j / 2 + g) % 3].x((if (main) 2.6f else 1.5f) * (1f - 0.065f * j)), style = Stroke((if (main) 1.8f else 1f) * density))
+                val main = (j - (ms / 9000L).toInt()).mod(4) == 0
+                val fade = if (j == 0) step else if (j == 8) 1f - step else 1f
+                drawPath(p, cols[((j - (ms / 9000L).toInt()).mod(12) / 2 + g) % 3].x((if (main) 2.6f else 1.5f) * (1f - 0.065f * (j + step)) * fade), style = Stroke((if (main) 1.8f else 1f) * density))
             }
         }
     }
@@ -199,7 +241,7 @@ class Backdrop(
         for (i in 0 until n) {
             val u = (i + 0.5f) / n
             val col = when (i % 3) { 0 -> orbA; 1 -> orbC; else -> orbB }
-            val sway = w * 0.035f * (1f + 1.5f * voice)
+            val sway = w * 0.075f * (1f + 1.2f * voice)
             fun x(edge: Float, v: Float) = w * (u + edge * (0.055f + 0.035f * v)) + sway * v * sin(t * 2f + u * 5f + v * 2.6f)
             val p = Path()
             p.moveTo(x(-1f, 0f), -2f)
@@ -219,9 +261,9 @@ class Backdrop(
         drawRect(Brush.verticalGradient(listOf(orbC.a(0f), orbC.x(1.8f)), h * 0.70f, h), Offset(0f, h * 0.70f), Size(w, h * 0.30f))
         for (i in 0 until 54) {
             val near = i % 3
-            val speed = 0.00010f + near * 0.00007f
+            val speed = 0.00022f + near * 0.00014f
             val prog = (ms * speed * (1f + 0.15f * rnd(i)) + rnd(i, 1)) % 1f
-            val x = w * (1.08f * rnd(i, 2)) - w * 0.05f * prog
+            val x = w * (1.10f * rnd(i, 2)) - w * 0.05f * prog
             val y = h * (-0.10f + 1.05f * prog)
             val len = h * (0.022f + 0.022f * near) * (1f + 0.8f * voice)
             val col = if (i % 5 == 0) style.b else if (i % 2 == 0) style.a else style.c
@@ -246,7 +288,7 @@ class Backdrop(
         val col = if (dark) Color.White else lerp(style.a, Color.Black, 0.15f)
         for (g in 0 until 3) {
             val pts = cache.keep("stars$n-$g-$top") { List(n / 3) { i -> Offset(w * rnd(i * 3 + g, 6), h * (top + (bottom - top) * rnd(i * 3 + g, 7))) } }
-            val tw = 0.65f + 0.35f * sin(t * (5f + g) + g * 2.1f)
+            val tw = 0.65f + 0.35f * sin(t * (4f + g) + g * 2.1f)
             drawPoints(pts, PointMode.Points, col.a(strength * tw * (1f - 0.22f * g)), (2.6f - 0.7f * g) * density, StrokeCap.Round)
         }
     }
@@ -260,7 +302,8 @@ class Backdrop(
 
     private fun nightSky() {
         // A clear night: the river of stars across the sky, bright ones breathing, now and then a falling star.
-        rotate(-32f, Offset(w * 0.5f, h * 0.42f)) {
+        val wheel = 7f * wave(80f)
+        rotate(-32f + wheel, Offset(w * 0.5f, h * 0.42f)) {
             for (k in 0 until 4) {
                 val y = h * (0.42f + 0.022f * sin(k * 2.3f))
                 scale(1f, 0.20f + 0.05f * k, Offset(w * 0.5f, y)) {
@@ -268,7 +311,8 @@ class Backdrop(
                 }
             }
         }
-        stars(210, 0f, 1f, pick(0.75f, 0.42f))
+        // The whole sky wheels slowly around a point low on the page.
+        rotate(wheel, Offset(w * 0.5f, h * 0.42f)) { stars(210, -0.08f, 1.08f, pick(0.75f, 0.42f)) }
         val river = cache.keep("river") {
             List(170) { i ->
                 val u = rnd(i, 8) * 1.7f - 0.35f
@@ -276,17 +320,17 @@ class Backdrop(
                 Offset(w * (u + off * 0.6f), h * (0.42f - (u - 0.5f) * 0.625f * w / h) + h * off * 0.75f)
             }
         }
-        drawPoints(river, PointMode.Points, (if (dark) cream else style.a).a(pick(0.50f, 0.36f)), 1.3f * density, StrokeCap.Round)
+        rotate(wheel, Offset(w * 0.5f, h * 0.42f)) { drawPoints(river, PointMode.Points, (if (dark) cream else style.a).a(pick(0.50f, 0.36f)), 1.3f * density, StrokeCap.Round) }
         for (i in 0 until 9) {
             val glow = 0.5f + 0.5f * sin(t * 4f + i * 1.9f)
             val x = w * (0.06f + 0.88f * rnd(i, 12)); val y = h * (0.03f + 0.90f * rnd(i, 13))
             orb((if (i % 3 == 0) style.b else style.c).a(pick(0.30f, 0.26f) * glow), x, y, w * 0.055f)
             sparkle(x, y, w * (0.013f + 0.012f * glow + 0.01f * voice), (if (dark) Color.White else lerp(style.b, Color.Black, 0.1f)).a(0.40f + 0.35f * glow))
         }
-        val cycle = (ms % 11000L) / 11000f
-        if (cycle < 0.10f) {
-            val p = cycle / 0.10f
-            val turn = (ms / 11000L).toInt()
+        val cycle = (ms % 5500L) / 5500f
+        if (cycle < 0.20f) {
+            val p = cycle / 0.20f
+            val turn = (ms / 5500L).toInt()
             val sx = w * (0.35f + 0.55f * rnd(turn, 14)); val sy = h * (0.05f + 0.25f * rnd(turn, 15))
             val head = Offset(sx - w * 0.55f * p, sy + w * 0.36f * p)
             val tail = Offset(head.x + w * 0.20f, head.y - w * 0.131f)
@@ -309,7 +353,7 @@ class Backdrop(
         for ((x, y, s) in listOf(Triple(-0.30f, -0.18f, 0.22f), Triple(0.28f, 0.22f, 0.28f), Triple(-0.05f, 0.45f, 0.14f), Triple(0.34f, -0.36f, 0.13f)))
             drawCircle(sea1, r * s, Offset(mx + r * x, my + r * y))
         for (k in 0 until 3) {
-            val cx = w * (((ms / (70000f + k * 22000f)) + k * 0.41f) % 1.6f - 0.3f)
+            val cx = w * (((ms / (26000f + k * 9000f)) + k * 0.41f) % 1.8f - 0.4f)
             val y = h * (0.20f + 0.075f * k)
             scale(1f, 0.16f, Offset(cx, y)) { orb(Color.White.a(pick(0.13f, 0.60f)), cx, y, w * (0.34f + 0.08f * k)) }
         }
@@ -324,8 +368,17 @@ class Backdrop(
         }
         for (i in 0 until 12) {
             val y = sea + (h - sea) * rnd(i, 16)
-            val x = w * ((rnd(i, 17) + 0.02f * sin(t * 3f + i)) % 1f)
+            val x = w * ((rnd(i, 17) + ms / 60000f * (0.6f + rnd(i, 18))) % 1.2f - 0.1f)
             drawLine(crest.x(0.55f), Offset(x, y), Offset(x + w * 0.07f, y), 1f * density, StrokeCap.Round)
+        }
+        // A dhow sailing past on the swell.
+        val sail = (ms / 46000f + 0.25f) % 1f
+        val bx = w * (1.15f - 1.3f * sail); val by = sea + h * 0.030f + h * 0.0035f * sin(t * 4f); val b = w * 0.075f
+        rotate(3f * sin(t * 4f + 0.8f), Offset(bx, by)) {
+            val hullCol = if (dark) Color(0xFF04100D) else lerp(shade, Color.White, 0.10f)
+            drawPath(Path().apply { moveTo(bx - b, by - b * 0.16f); quadraticTo(bx, by + b * 0.42f, bx + b * 0.95f, by - b * 0.26f); lineTo(bx + b * 0.72f, by - b * 0.02f); quadraticTo(bx, by + b * 0.62f, bx - b * 0.72f, by + b * 0.12f); close() }, hullCol)
+            drawLine(hullCol, Offset(bx - b * 0.05f, by + b * 0.2f), Offset(bx - b * 0.12f, by - b * 1.55f), 1.6f * density, StrokeCap.Round)
+            drawPath(Path().apply { moveTo(bx - b * 0.80f, by - b * 0.42f); lineTo(bx + b * 0.42f, by - b * 1.95f); quadraticTo(bx + b * 0.62f, by - b * 0.95f, bx + b * 0.50f, by - b * 0.22f); quadraticTo(bx - b * 0.1f, by - b * 0.16f, bx - b * 0.80f, by - b * 0.42f); close() }, Brush.horizontalGradient(listOf(lerp(cream, style.b, 0.35f).a(0.95f), cream.a(0.98f)), bx - b, bx + b))
         }
     }
 
@@ -359,8 +412,8 @@ class Backdrop(
         orb(style.b.a(pick(0.34f, 0.36f) * lit), px, py, w * 0.95f)
         orb(cream.a(pick(0.20f, 0.80f) * lit), px, py, w * 0.36f)
         for (i in 0 until 8) {
-            val ang = -PI.toFloat() * (0.10f + 0.80f * i / 7f) + 0.03f * sin(t * 2f + i)
-            val len = h * (0.34f + 0.16f * rnd(i, 18)) * (0.85f + 0.15f * sin(t * 3f + i * 1.7f) + 0.35f * voice)
+            val ang = -PI.toFloat() * (0.10f + 0.80f * i / 7f) + 0.10f * sin(t + i * 0.7f)
+            val len = h * (0.34f + 0.16f * rnd(i, 18)) * (0.80f + 0.25f * sin(t * 2f + i * 1.7f) + 0.35f * voice)
             val wide = 0.055f + 0.060f * rnd(i, 19)
             val p = Path().apply {
                 moveTo(px, py); lineTo(px + len * cos(ang - wide), py + len * sin(ang - wide)); lineTo(px + len * cos(ang + wide), py + len * sin(ang + wide)); close()
@@ -380,6 +433,7 @@ class Backdrop(
             val x = w * (0.5f + 0.45f * sin(t * (1f + 0f * k) + k * 2.2f))
             scale(1f, 0.10f, Offset(x, y)) { orb((if (dark) lerp(style.c, Color.White, 0.5f) else Color.White).a(pick(0.20f, 0.85f)), x, y, w * 0.75f) }
         }
+        birds(7, 23f, 0.20f, 0.36f, 0.017f, (if (dark) cream else shade).a(pick(0.55f, 0.60f)), 3)
         range(ridge("near", h * 0.90f, h * 0.13f, 24), h * 0.78f, 0.85f, 0.34f)
     }
 
@@ -403,6 +457,10 @@ class Backdrop(
             val top = h * (0.115f + 0.070f * k)
             val a = arch(cx, hw, spring, top, h * 1.02f, true)
             val glow = if (k % 2 == 0) style.b else style.a
+            // Light passing from the outer arch to the inner one and starting again.
+            val pass = (1f - abs((ms % 6000L) / 6000f * 7f - 1f - k)).coerceAtLeast(0f)
+            drawPath(a, glow.a(pick(0.16f, 0.20f) * pass))
+            drawPath(a, lerp(glow, Color.White, 0.5f).a(0.75f * pass), style = Stroke(3f * density))
             drawPath(a, Brush.verticalGradient(listOf(glow.a(pick(0.050f, 0.070f) * lit), glow.a(pick(0.11f, 0.13f) * lit), glow.a(0f)), top, h))
             val line = Brush.verticalGradient(listOf(lerp(glow, Color.White, 0.35f).a(pick(0.75f, 0.85f) * (1f - 0.10f * k)), glow.a(pick(0.22f, 0.32f))), top, h * 0.9f)
             drawPath(a, line, style = Stroke((if (k == 0) 2.2f else 1.2f) * density))
@@ -413,7 +471,7 @@ class Backdrop(
             drawLine(style.b.a(pick(0.35f, 0.40f)), Offset(x - w * 0.02f, h * 0.40f), Offset(x + w * 0.02f, h * 0.40f), 3f * density, StrokeCap.Round)
         }
         val top = h * (0.115f + 0.070f * 4)
-        val swing = w * 0.010f * wave(7f)
+        val swing = w * 0.038f * wave(6f)
         val ly = top + h * 0.115f
         val lamp = Offset(cx + swing, ly)
         val q = w * 0.062f
@@ -461,13 +519,22 @@ class Backdrop(
             }
         }
         val fills = cache.keep("girihFill") { Path().apply { for (j in 0..rows) for (i in 0..3) star(2f * r * i, 2f * r * j, r * 0.62f, this) } }
-        val sweep = ((ms % 22000L) / 22000f) * 2.2f - 0.6f
+        val small = cache.keep("girihSmall") { Path().apply { star(0f, 0f, r * 0.42f, this) } }
+        val sweep = ((ms % 11000L) / 11000f) * 2.2f - 0.6f
         val from = Offset(w * (sweep - 0.55f), h * (sweep - 0.35f)); val to = Offset(w * (sweep + 0.55f), h * (sweep + 0.35f))
         val hot = (0.75f + 0.5f * voice)
         drawPath(fills, orbA.x(1.1f))
         drawPath(fills, Brush.linearGradient(listOf(style.b.a(0f), style.b.a(pick(0.34f, 0.34f) * hot), style.b.a(0f)), from, to))
         drawPath(lines, lerp(style.a, gold, 0.55f).a(pick(0.26f, 0.42f)), style = Stroke(1.1f * density, join = StrokeJoin.Round))
         drawPath(lines, Brush.linearGradient(listOf(gold.a(0f), lerp(gold, Color.White, 0.35f).a(hot), gold.a(0f)), from, to), style = Stroke(1.7f * density, join = StrokeJoin.Round))
+        // A smaller star turns inside each large one, neighbours in opposite directions.
+        for (j in 0..rows) for (i in 0..3) {
+            val turn = (ms % 24000L) / 24000f * 360f * (if ((i + j) % 2 == 0) 1f else -1f)
+            translate(2f * r * i, 2f * r * j) { rotate(turn, Offset.Zero) {
+                drawPath(small, style.b.a(pick(0.16f, 0.22f) + 0.12f * sin(t * 2f + i + j * 1.3f)))
+                drawPath(small, lerp(gold, Color.White, 0.2f).a(pick(0.55f, 0.70f)), style = Stroke(1.2f * density, join = StrokeJoin.Round))
+            } }
+        }
     }
 
     private fun lanterns() {
@@ -478,8 +545,8 @@ class Backdrop(
         for (i in 0 until 4) {
             val px = w * xs[i]; val ly = h * drops[i]; val s = w * 0.062f * sizes[i]
             val glass = when (i) { 0 -> style.b; 1 -> style.a; 2 -> style.c; else -> style.b }
-            rotate(3.6f * wave(8f + i * 1.3f, i * 1.7f), Offset(px, 0f)) {
-                val flick = 0.90f + 0.10f * wave(1.9f + 0.3f * i, i.toFloat())
+            rotate(7.5f * wave(5.2f + i * 0.8f, i * 1.7f), Offset(px, 0f)) {
+                val flick = 0.84f + 0.16f * wave(1.9f + 0.3f * i, i.toFloat())
                 drawLine(gold.a(0.55f), Offset(px, 0f), Offset(px, ly - s * 2.15f), 1.2f * density)
                 orb(glass.a(pick(0.42f, 0.34f) * flick * (1f + voice)), px, ly, s * 4.6f)
                 drawCircle(gold.a(0.9f), s * 0.20f, Offset(px, ly - s * 2.15f), style = Stroke(1.4f * density))
@@ -515,7 +582,9 @@ class Backdrop(
         orb(cream.a(pick(0.24f, 0.65f) * (1f + 0.6f * voice)), mx, my, w * 0.44f)
         drawCircle(cream.a(pick(0.05f, 0.20f)), r * 0.98f, Offset(mx, my))
         drawPath(crescentShape(mx, my, r, "sky"), Brush.linearGradient(listOf(Color.White, if (dark) cream else gold), Offset(mx - r, my - r), Offset(mx + r, my + r)))
-        val g = 0.6f + 0.4f * wave(5f)
+        clouds(3, 0.22f, 0.11f, (if (dark) lerp(style.b, Color.White, 0.6f) else Color.White).a(pick(0.13f, 0.70f)), 24f)
+        birds(6, 21f, 0.36f, 0.55f, 0.018f, (if (dark) cream else shade).a(pick(0.50f, 0.55f)), 5, leftward = true)
+        val g = 0.6f + 0.4f * wave(3.2f)
         orb(cream.a(0.4f * g), mx + r * 1.05f, my - r * 0.35f, r * 0.8f)
         sparkle(mx + r * 1.05f, my - r * 0.35f, r * (0.20f + 0.07f * g), if (dark) Color.White else gold)
         hill(h * 0.71f, h * 0.030f, 0.45f, 1.0f, 0.4f, 0f, shade.a(pick(0.30f, 0.13f)), crest.x(0.7f), 0.4f, 0.8f)
@@ -526,7 +595,7 @@ class Backdrop(
     private fun tasbih() {
         // Thirty-three beads on a slow swing; the light moves along them one at a time.
         val n = 33
-        val sway = w * 0.030f * wave(16f)
+        val sway = w * 0.075f * wave(7f)
         fun at(u: Float) = Offset(w * (0.06f + 0.88f * u) + sway * sin(PI.toFloat() * u), h * (-0.02f + 0.40f * 4f * u * (1f - u)))
         val cord = Path()
         for (k in 0..44) { val p = at(k / 44f); if (k == 0) cord.moveTo(p.x, p.y) else cord.lineTo(p.x, p.y) }
@@ -534,7 +603,9 @@ class Backdrop(
         val pos = (ms % (n * 900L)) / 900f
         val r = w * 0.0195f
         for (k in 0 until n) {
-            val p = at((k + 0.5f) / n)
+            // Each count draws the string on by one bead.
+            val slide = ((pos - pos.toInt() - 0.55f) / 0.45f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+            val p = at((k + 0.5f - slide) / n)
             val gap = minOf(abs(k - pos), n - abs(k - pos))
             val on = (1f - gap).coerceAtLeast(0f)
             val big = r * (1f + 0.28f * on + 0.3f * on * voice)
@@ -603,6 +674,8 @@ class Backdrop(
             }
             translate(dx, 0f) { drawPath(p, col) }
         }
+        clouds(2, 0.50f, 0.10f, (if (dark) style.b else Color.White).a(pick(0.12f, 0.55f)), 28f)
+        birds(9, 17f, 0.40f, 0.56f, 0.017f, (if (dark) lerp(shade, style.b, 0.35f) else shade).a(pick(0.95f, 0.75f)), 7)
         city("far", h * 0.80f, 0.68f, w * 0.10f + w * 0.02f * dA, Brush.verticalGradient(listOf(shade.a(pick(0.42f, 0.16f)), shade.a(pick(0.22f, 0.06f))), h * 0.60f, h * 0.90f))
         city("near", h * 0.875f, 1f, 0f, Brush.verticalGradient(listOf(shade.a(pick(0.92f, 0.36f)), shade.a(pick(0.80f, 0.22f))), h * 0.60f, h))
         finial(w * 0.5f, h * 0.875f - h * 0.044f - w * 0.150f * 1.40f, w * 0.022f, gold.a(0.9f))
@@ -646,6 +719,8 @@ class Backdrop(
             }
         }
         finial(cx, dBase - r * 1.37f, r * 0.22f, gold)
+        birds(6, 15f, 0.42f, 0.56f, 0.019f, (if (dark) Color.White else lerp(shade, Color.White, 0.15f)).a(pick(0.80f, 0.70f)), 9)
+        birds(4, 21f, 0.50f, 0.62f, 0.014f, (if (dark) Color.White else shade).a(pick(0.60f, 0.55f)), 11, leftward = true)
         // The long arcade in front.
         drawRect(Brush.verticalGradient(listOf(stone, stoneLow), base - h * 0.05f, h), Offset(0f, base - h * 0.05f), Size(w, h - base + h * 0.05f))
         drawLine(line, Offset(0f, base - h * 0.05f), Offset(w, base - h * 0.05f), 2f * density)
@@ -694,11 +769,13 @@ class Backdrop(
         val dome = domePath(cx, dTop, r, 1.02f, 1.02f)
         drawPath(dome, Brush.radialGradient(listOf(Color(0xFFFFF3C4), Color(0xFFF2B830), Color(0xFF9A6410)), Offset(cx - r * 0.35f, dTop - r * 0.85f), r * 1.8f))
         clipPath(dome) {
-            val g = ((ms % 13000L) / 13000f) * 3.4f - 1.7f
+            val g = ((ms % 7000L) / 7000f) * 3.4f - 1.7f
             drawRect(Brush.linearGradient(listOf(Color.White.a(0f), Color.White.a(0.45f), Color.White.a(0f)), Offset(cx + r * (g - 0.35f), dTop - r), Offset(cx + r * (g + 0.35f), dTop - r * 0.7f)), Offset(cx - r * 1.3f, dTop - r * 1.4f), Size(r * 2.6f, r * 1.5f))
             for (k in -4..4) { val u = k / 4.6f; drawPath(Path().apply { moveTo(cx + r * 0.95f * u, dTop); cubicTo(cx + r * 1.05f * u, dTop - r * 0.5f, cx + r * 0.70f * u, dTop - r * 1.02f, cx, dTop - r * 1.24f) }, Color(0xFF7A4B08).a(0.30f), style = Stroke(1f * density)) }
         }
         finial(cx, dTop - r * 1.25f, r * 0.20f, gold)
+        birds(6, 16f, 0.40f, 0.55f, 0.019f, (if (dark) Color.White else shade).a(pick(0.80f, 0.65f)), 13)
+        birds(3, 23f, 0.50f, 0.62f, 0.014f, (if (dark) cream else shade).a(pick(0.60f, 0.50f)), 15, leftward = true)
         // Platform, steps and olive trees.
         val plat = if (dark) Color(0xFF16211F) else Color(0xFFE9DFC9)
         drawRect(Brush.verticalGradient(listOf(plat, (if (dark) lerp(plat, Color.Black, 0.35f) else lerp(plat, style.a, 0.22f)).a(0.80f)), base, h), Offset(0f, base), Size(w, h - base))
@@ -707,7 +784,7 @@ class Backdrop(
     }
 
     private fun olive(x: Float, base: Float, s: Float, ph: Float) {
-        val sw = s * 0.05f * wave(9f, ph)
+        val sw = s * 0.13f * wave(5f, ph)
         drawPath(Path().apply { moveTo(x - s * 0.10f, base); quadraticTo(x, base - s * 0.5f, x + sw - s * 0.05f, base - s); lineTo(x + sw + s * 0.06f, base - s); quadraticTo(x + s * 0.02f, base - s * 0.5f, x + s * 0.12f, base); close() }, lerp(shade, Color(0xFF5B4630), 0.45f))
         val leaf = lerp(Color(0xFF6E8B4E), Color.Black, if (dark) 0.62f else 0.12f)
         for ((dx, dy, r) in listOf(Triple(-0.42f, -1.05f, 0.44f), Triple(0.40f, -1.10f, 0.46f), Triple(0f, -1.42f, 0.52f), Triple(-0.05f, -1.0f, 0.46f)))
@@ -720,14 +797,15 @@ class Backdrop(
         val tileW = layout.size.width + w * 0.11f
         val rowH = layout.size.height * 0.80f + h * 0.016f
         val rows = (h / rowH).toInt() + 2
-        val sheen = ((ms % 17000L) / 17000f) * 1.8f - 0.4f
+        val sheen = ((ms % 9000L) / 9000f) * 1.8f - 0.4f
         val base = pick(0.32f, 0.42f) * (1f + 0.6f * voice)
         val thread = if (dark) gold else lerp(gold, Color(0xFF7A5200), 0.35f)
         for (r in 0 until rows) {
-            val y = r * rowH
+            // The cloth ripples as if a hand had brushed it.
+            val y = r * rowH + rowH * 0.13f * sin(t * 3f + r * 0.75f)
             val near = 1f - abs(y / h - sheen) * 3.2f
             val a = (base + 0.42f * near.coerceAtLeast(0f)).coerceAtMost(0.85f)
-            val off = ((ms % 90000L) / 90000f * tileW * (if (r % 2 == 0) 1f else -1f)) + (if (r % 2 == 0) 0f else tileW / 2f)
+            val off = ((ms % 26000L) / 26000f * tileW * (if (r % 2 == 0) 1f else -1f)) + (if (r % 2 == 0) 0f else tileW / 2f)
             var x = -tileW + (off % tileW)
             while (x < w) {
                 drawText(layout, color = thread, topLeft = Offset(x, y - layout.size.height * 0.10f), alpha = a)
@@ -747,7 +825,7 @@ class Backdrop(
         drawPath(beam, Brush.verticalGradient(listOf(cream.a(0f), cream.a(pick(0.13f, 0.40f) * lit), cream.a(pick(0.32f, 0.75f) * lit)), 0f, y))
         for (i in 0 until 7) {
             val u = (i - 3) / 3f
-            val k = 0.5f + 0.5f * sin(t * 3f + i * 1.9f)
+            val k = 0.5f + 0.5f * sin(t * 4f + i * 1.9f)
             val top = Offset(cx + w * 0.62f * u, h * 0.04f); val foot = Offset(cx + pw * 0.55f * u, y)
             drawLine(Brush.linearGradient(listOf(cream.a(0f), (if (dark) cream else gold).a(pick(0.20f, 0.30f) * k * lit)), top, foot), top, foot, (3f + 7f * k) * density)
         }
@@ -778,6 +856,21 @@ class Backdrop(
             }
             drawPath(p, gold.a(0.55f), style = Stroke(1f * density))
         }
+        // Every few seconds a page turns, from the left to the right as an Arabic book is read.
+        val leaf = ((ms % 7000L) / 7000f - 0.55f) / 0.45f
+        if (leaf > 0f) {
+            val e = leaf * leaf * (3f - 2f * leaf)
+            val c = -cos(e * PI.toFloat()); val lift = h * 0.075f * sin(e * PI.toFloat())
+            val tip = cx + pw * c
+            val turning = Path().apply {
+                moveTo(cx, y + h * 0.010f)
+                quadraticTo(cx + pw * c * 0.45f, y - h * 0.030f - lift * 0.75f, tip, y - h * 0.012f - lift)
+                lineTo(cx + pw * 1.05f * c, y + h * 0.030f - lift * 0.86f)
+                quadraticTo(cx + pw * c * 0.45f, y + h * 0.012f - lift * 0.62f, cx, y + h * 0.052f); close()
+            }
+            drawPath(turning, Brush.horizontalGradient(listOf(Color(0xFFE2CC9A), Color(0xFFFFFBEF)), minOf(cx, tip) - 1f, maxOf(cx, tip) + 1f))
+            drawPath(turning, gold.a(0.7f), style = Stroke(1.1f * density))
+        }
         for (i in 0 until 16) {
             val p = (ms * (0.000045f + 0.00003f * rnd(i, 27)) + rnd(i, 28)) % 1f
             val x = cx + (pw * 1.5f * (rnd(i, 29) - 0.5f)) * (1f + 0.9f * p) + w * 0.02f * sin(p * 9f + i)
@@ -796,6 +889,7 @@ class Backdrop(
             val half = w * (0.05f + 0.10f * d) * (0.6f + 0.4f * sin(t * 5f + i * 1.9f))
             drawLine(cream.a(pick(0.42f, 0.85f) * (1f - 0.5f * d)), Offset(sx - half, y), Offset(sx + half, y), (1f + 1.5f * d) * density, StrokeCap.Round)
         }
+        birds(6, 18f, 0.44f, 0.60f, 0.019f, (if (dark) lerp(shade, style.b, 0.35f) else shade).a(pick(0.95f, 0.75f)), 17)
         val ink = shade.a(pick(0.94f, 0.46f))
         fun palm(x: Float, topY: Float, lean: Float, sc: Float, ph: Float) {
             val tx = x + lean
@@ -830,7 +924,7 @@ class Backdrop(
                 }
             }
             drawPath(trunk, ink)
-            rotate(2.2f * wave(11f, ph), Offset(tx, topY)) { drawPath(crown, ink, style = Stroke(w * 0.0052f * sc, cap = StrokeCap.Round)) }
+            rotate(5f * wave(5.5f, ph) + 1.5f * wave(2.3f, ph), Offset(tx, topY)) { drawPath(crown, ink, style = Stroke(w * 0.0052f * sc, cap = StrokeCap.Round)) }
             for (k in -1..1) drawCircle(lerp(shade, style.b, 0.55f).a(0.9f), w * 0.011f * sc, Offset(tx + k * w * 0.016f * sc, topY + w * 0.020f * sc))
         }
         palm(w * 0.14f, h * 0.36f, w * 0.055f, 1.15f, 0f)
@@ -909,7 +1003,7 @@ class Backdrop(
         scale(1f, 0.16f, Offset(w * 0.7f, h * 0.985f)) { orb(blush.a(pick(0.38f, 0.75f)), w * 0.70f, h * 0.985f, w * 0.85f) }
         val tree = cache.keep("sakura") { growSakura() }
         val night = Color(0xFF2A1018)
-        rotate(0.5f * wave(12f), Offset(w * 0.83f, h)) {
+        rotate(1.5f * wave(6.5f) + 0.5f * wave(2.7f), Offset(w * 0.83f, h)) {
             for (g in tree.glow) orb(rose.a(pick(0.16f, 0.24f)), g.x, g.y, w * 0.24f)
             // Blossom behind the limbs, the limbs, then paler blossom and open flowers in front.
             drawPoints(tree.puffs[0], PointMode.Points, lerp(lerp(rose, Color(0xFFE0608E), 0.35f), night, dim * 1.2f).a(pick(0.80f, 0.55f)), w * 0.044f, StrokeCap.Round)
@@ -919,11 +1013,11 @@ class Backdrop(
             tree.flowers.forEachIndexed { i, p -> drawPath(p, lerp(listOf(blush, pale, lerp(rose, blush, 0.4f))[i], night, dim * 0.5f).a(0.95f)) }
             drawPoints(tree.hearts, PointMode.Points, Color(0xFFD6386F).a(0.75f), w * 0.0065f, StrokeCap.Round)
         }
-        for (i in 0 until 26) {
+        for (i in 0 until 40) {
             val near = rnd(i, 50)
-            val prog = (ms * (0.000035f + 0.00004f * near) * (1f + 0.25f * play) + rnd(i, 51)) % 1f
+            val prog = (ms * (0.000075f + 0.00007f * near) + rnd(i, 51)) % 1f
             // Falling, sliding left on the wind and turning over.
-            val x = w * (1.25f * rnd(i, 52) - 0.45f * prog) + w * 0.05f * sin(prog * 11f + i)
+            val x = w * (1.45f * rnd(i, 52) - 0.60f * prog) + w * 0.06f * sin(prog * 11f + i)
             val y = h * (0.06f + 0.98f * prog)
             val flip = 0.35f + 0.65f * abs(sin(prog * 16f + i * 1.3f))
             val r = w * (0.014f + 0.016f * near) * (1f + 0.3f * voice)
@@ -941,8 +1035,8 @@ class Backdrop(
         val letters = listOf("ا", "ل", "م", "ص", "ر", "ك", "ه", "ي", "ع", "ط", "س", "ح", "ق", "ن")
         for (i in 0 until 18) {
             val near = i % 3
-            val prog = (ms * (0.000018f + near * 0.000009f) + i / 18f) % 1f
-            val turn = (ms * (0.000018f + near * 0.000009f) + i / 18f).toInt()
+            val prog = (ms * (0.000040f + near * 0.000018f) + i / 18f) % 1f
+            val turn = (ms * (0.000040f + near * 0.000018f) + i / 18f).toInt()
             val x = w * (0.02f + ((i * 7 + turn * 5) % 18) / 18f * 0.88f) + w * 0.012f * sin(prog * 7f + i)
             val y = h * (1.0f - 1.15f * prog)
             val layout = textMeasurer.measure(letters[(i + turn) % letters.size], TextStyle(fontFamily = QuranFont, fontSize = (w * (0.075f + 0.055f * near)).toSp()))
@@ -990,6 +1084,8 @@ class Backdrop(
         minaret(w * 0.23f, h * 0.21f, 1f)
         minaret(w * 0.77f, h * 0.21f, 1f)
         minaret(w * 0.91f, h * 0.30f, 1.25f)
+        birds(7, 16f, 0.16f, 0.30f, 0.018f, (if (dark) Color.White else shade).a(pick(0.75f, 0.65f)), 19)
+        birds(4, 22f, 0.22f, 0.34f, 0.014f, (if (dark) Color.White else shade).a(pick(0.55f, 0.50f)), 21, leftward = true)
         // the mataf: marble floor and the rings the pilgrims walk
         val gy = baseY + fh * 0.02f
         drawOval(
@@ -1002,7 +1098,7 @@ class Backdrop(
         }
         fun pilgrim(ring: Int, i: Int, behind: Boolean) {
             val n = 26 + ring * 8
-            val a = i * 6.2831855f / n + ring * 0.4f - ms * (0.00016f - 0.00003f * ring)
+            val a = i * 6.2831855f / n + ring * 0.4f - ms * (0.00026f - 0.00005f * ring)
             val d = kotlin.math.sin(a)
             if ((d < 0f) != behind) return
             val rx = w * (0.30f + 0.07f * ring)
